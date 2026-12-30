@@ -1,0 +1,9 @@
+{
+  "name": "symulator-korony",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-10-11",
+  "assets": { "directory": "./public" },
+  "durable_objects": { "bindings": [{ "name": "SWIAT", "class_name": "Swiat" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Swiat"] }]
+  // Hasło administratora to sekret HASLO_ADMINA: lokalnie w pliku .dev.vars, w sieci przez "wrangler secret put HASLO_ADMINA".
+}

@@ -1,0 +1,5 @@
+.dev.vars
+.wrangler/
+node_modules/
+# Arkusz roboczy zostaje tylko na komputerze (metadane Excela).
+*.xlsx

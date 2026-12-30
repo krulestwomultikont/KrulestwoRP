@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <script>if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) location.protocol = 'https:';</script>
+  <title>Symulator Korony Krulestwa Multikont</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="przed">
+<main id="scena">
+  <canvas id="gra" tabindex="0" aria-label="Widok pomieszczenia. Chodzenie: strzałki albo WASD. Wskazanie postaci pokazuje, kto to jest."></canvas>
+  <div id="tytul"><strong id="nazwaPokoju"></strong><span id="opisPokoju"></span></div>
+  <div id="napis" role="status" hidden></div>
+  <div id="stawianie" hidden><span></span><button type="button">Anuluj</button></div>
+  <div id="wizytowka" hidden></div>
+  <div id="krzyzak" role="group" aria-label="Chodzenie"><button type="button" data-k="3" aria-label="W górę">▲</button><button type="button" data-k="1" aria-label="W lewo">◀</button><button type="button" data-k="2" aria-label="W prawo">▶</button><button type="button" data-k="0" aria-label="W dół">▼</button></div>
+</main>
+
+<aside id="panel">
+  <section id="sprawy" hidden></section>
+  <div id="log" role="log" aria-label="Rozmowa w pomieszczeniu"></div>
+  <div id="gesty" role="group" aria-label="Gesty"></div>
+  <form id="czat">
+    <div id="kto"><div id="jako"></div><button type="button" id="wyjdz">Wyjdź do menu</button></div>
+    <div class="wiersz">
+      <label class="ukryte" for="tryb">Rodzaj wypowiedzi</label>
+      <select id="tryb"><option value="mowa">Mówię</option><option value="akcja">Czynność</option><option value="szept">Szepczę</option><option value="ooc">Poza rolą</option></select>
+      <label class="ukryte" for="tekst">Wypowiedź</label>
+      <input id="tekst" maxlength="400" autocomplete="off" placeholder="Enter, aby pisać">
+      <button>Wyślij</button>
+    </div>
+  </form>
+</aside>
+
+<aside id="admin" hidden>
+  <header><h2>Reżyserka</h2><button type="button" id="zwin" aria-expanded="true">Zwiń</button></header>
+  <div id="adminTresc">
+    <div class="wiersz"><button type="button" id="nowa" class="mocny">Dodaj postać</button><button type="button" id="edykt">Ogłoszenie Krula</button></div>
+    <div class="wiersz"><label for="idzDo">Pomieszczenie</label><select id="idzDo"></select></div>
+    <label class="ukryte" for="szukajP">Szukaj postaci</label>
+    <input id="szukajP" type="search" placeholder="Szukaj postaci">
+    <div id="listaP"></div>
+    <div class="wiersz stopka"><button type="button" id="goscie"></button><button type="button" id="czysc">Wyczyść rozmowę</button></div>
+  </div>
+</aside>
+
+<div id="wejscie">
+  <div class="okno">
+    <h1>Symulator Korony</h1>
+    <p>Wejdź do Senatu albo Pałacu Krula i odgrywaj swoją postać razem z innymi.</p>
+    <div class="zakladki" role="group" aria-label="Sposób wejścia"><button type="button" data-z="kod">Mam kod</button><button type="button" data-z="gosc">Gość</button><button type="button" data-z="haslo">Administrator</button></div>
+    <form id="fWejscie">
+      <div data-s="kod"><label for="kod">Kod postaci</label><input id="kod" autocomplete="off" placeholder="ABCDE-FGHJK" maxlength="14"><p class="cichy">Kod dostaniesz od administratora. Należy do jednej postaci.</p></div>
+      <div data-s="gosc"><label for="imieG">Imię postaci</label><input id="imieG" maxlength="30" autocomplete="off"><div id="kreatorG"></div></div>
+      <div data-s="haslo"><label for="haslo">Hasło administratora</label><input id="haslo" type="password" autocomplete="current-password"></div>
+      <p id="bladW" role="alert"></p>
+      <button class="mocny">Wejdź</button>
+    </form>
+  </div>
+</div>
+
+<dialog id="edytor"><form method="dialog" id="fPostac">
+  <h2 id="edytorT">Nowa postać</h2>
+  <div class="pole" id="zBazyP"><label for="zBazy">Wczytaj z Bazy Postaci</label><input id="zBazy" list="baza" autocomplete="off" placeholder="Zacznij pisać imię"><datalist id="baza"></datalist></div>
+  <div class="pole"><label for="imieP">Imię</label><input id="imieP" maxlength="40" required></div>
+  <div class="pole"><label for="tytulP">Tytuły i urzędy, każdy w osobnym wierszu</label><textarea id="tytulP" rows="4" maxlength="1500"></textarea></div>
+  <fieldset><legend>Uprawnienia</legend><label><input type="checkbox" id="rS"> Senator, może głosować</label><label><input type="checkbox" id="rM"> Prowadzi obrady Senatu</label><label><input type="checkbox" id="rK"> Krul, prowadzi audiencje i ogłasza</label></fieldset>
+  <div id="kreatorP"></div>
+  <div class="wiersz koniec"><button type="button" class="anuluj">Anuluj</button><button class="mocny" value="ok">Zapisz</button></div>
+</form></dialog>
+<dialog id="pytanie"><form method="dialog"><h2></h2><p></p><label for="odp" class="ukryte">Treść</label><textarea id="odp" rows="3" maxlength="400"></textarea><div class="wiersz koniec"><button type="button" class="anuluj">Anuluj</button><button class="mocny" value="ok"></button></div></form></dialog>
+<div id="dymek" role="status" hidden></div>
+<script type="module" src="gra.js"></script>
+</body>
+</html>
