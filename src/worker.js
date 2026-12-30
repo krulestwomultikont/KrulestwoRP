@@ -1,6 +1,10 @@
 import { DurableObject } from 'cloudflare:workers';
-import { POKOJE, RUCH, wolne, najblizsze, GATUNKI, NAKRYCIA, STROJE, SZCZEGOLY, KOLORY, GESTY } from '../public/mapy.js';
+import { POKOJE, RUCH, wolne, najblizsze, GATUNKI, NAKRYCIA, STROJE, SZCZEGOLY, KOLORY, GESTY, ORSZAKI, staryPlac } from '../public/mapy.js';
+import { NPC } from '../public/npc.js';
+import { SCENY, DANUSIA } from '../public/sceny.js';
+import { WYDANIA, emisja } from '../public/wiadomosci.js';
 
+const TELEWIZORY = ['telewizja', 'plac', 'gospoda']; // Tu widać transmisję TVKorona z Senatu.
 const NA_POKOJ = 80, MAKS_POSTACI = 400, MAKS_GRACZY = 80, MAKS_GOSCI = 30;
 const WYBORY = ['za', 'przeciw', 'wstrzymuje'];
 
@@ -59,11 +63,22 @@ export class Swiat extends DurableObject {
       // Plac poszerzony o katedrę i Trybunał.
       if (!(this.stan.mapa >= 4)) {
         przesun(p => p.pokoj === 'plac' && (p.x += 17, p.y += 2));
-        this.stan.mapa = 4; ctx.storage.put('stan', this.stan);
+      }
+      // Pałac i plac powiększone, na południu Gospoda i Soplicowo.
+      if (!(this.stan.mapa >= 5)) {
+        przesun(p => p.pokoj === 'plac' && ([p.x, p.y] = staryPlac(p.x, p.y)));
+        this.stan.mapa = 5; ctx.storage.put('stan', this.stan);
+      }
+      // Za Krulem chodzi dwóch gwardzistów.
+      if (!(this.stan.mapa >= 6)) {
+        for (const p of this.postacie.values()) if (p.role?.krul && !p.orszak) { p.orszak = 'gwardia2'; this.zapisz(p); }
+        this.stan.mapa = 6; ctx.storage.put('stan', this.stan);
       }
       // Po przebudowie mapy nikt nie może zostać w ścianie.
       for (const p of this.postacie.values()) if (!POKOJE[p.pokoj] || !wolne(POKOJE[p.pokoj], p.x, p.y)) { p.pokoj = POKOJE[p.pokoj] ? p.pokoj : 'plac'; [p.x, p.y] = najblizsze(POKOJE[p.pokoj], p.x, p.y); ctx.storage.put('p:' + p.id, p); }
-      this.log = await ctx.storage.get('log') || {};
+      // Rozmowa każdego pomieszczenia ma osobny wpis; dawniej był jeden wspólny.
+      this.log = {}; for (const [k, l] of await ctx.storage.list({ prefix: 'log:' })) this.log[k.slice(4)] = l;
+      const dawny = await ctx.storage.get('log'); if (dawny) { for (const n in dawny) { this.log[n] ||= dawny[n]; await ctx.storage.put('log:' + n, this.log[n]); } await ctx.storage.delete('log'); }
       // Goście istnieją tylko tak długo, jak ich połączenie.
       const ids = new Set(this.gniazda().map(([, s]) => s.id));
       for (const p of [...this.postacie.values()]) if (p.gosc && !ids.has(p.id)) { this.postacie.delete(p.id); ctx.storage.delete('p:' + p.id); }
@@ -85,19 +100,21 @@ export class Swiat extends DurableObject {
   doWszystkich(o) { for (const [w] of this.gniazda()) this.wyslij(w, o); }
   online(id) { return this.gniazda().some(([, s]) => !s.admin && s.id === id); }
   obecna(p) { return p.wystawiona || this.online(p.id); }
-  publiczna(p) { return { id: p.id, imie: p.imie, tytul: p.tytul, tytuly: p.tytuly || (p.tytul ? [p.tytul] : []), wyglad: p.wyglad, x: p.x, y: p.y, k: p.k, role: p.role, gosc: !!p.gosc, gracz: this.online(p.id) }; }
+  publiczna(p) { return { id: p.id, imie: p.imie, tytul: p.tytul, tytuly: p.tytuly || (p.tytul ? [p.tytul] : []), wyglad: p.wyglad, x: p.x, y: p.y, k: p.k, role: p.role, orszak: p.orszak, gosc: !!p.gosc, gracz: this.online(p.id) }; }
   zapisz(p) { this.ctx.storage.put('p:' + p.id, p); }
   zapiszStan() { this.ctx.storage.put('stan', this.stan); }
 
   widok(w, s) {
-    const n = this.gdzie(s);
-    this.wyslij(w, { t: 'pokoj', pokoj: n, ja: s.id || null, admin: !!s.admin, postacie: [...this.postacie.values()].filter(p => p.pokoj === n && this.obecna(p)).map(p => this.publiczna(p)), log: this.log[n] || [], sesja: this.sesja(), kolejki: this.kolejki() });
+    const n = this.gdzie(s), z = this.stan.scena;
+    // Scena bez widzów czeka i rusza dalej, gdy ktoś wejdzie do sali.
+    if (z?.pauza && this.widza(z.id).includes(n)) { z.pauza = false; z.nast = Date.now() + 2500; this.zapiszStan(); this.ctx.storage.setAlarm(z.nast); }
+    this.wyslij(w, { t: 'pokoj', czas: Date.now(), wydanie: this.stan.wydanie || null, tv: TELEWIZORY.includes(n) ? this.tv || null : undefined, scena: this.scena(n), pokoj: n, ja: s.id || null, admin: !!s.admin, postacie: [...this.postacie.values()].filter(p => p.pokoj === n && this.obecna(p)).map(p => this.publiczna(p)), log: this.log[n] || [], sesja: this.sesja(), kolejki: this.kolejki() });
   }
   widokPokoju(n) { for (const [w, s] of this.gniazda()) if (this.gdzie(s) === n) this.widok(w, s); }
   pokazPostac(p) { this.doPokoju(p.pokoj, this.obecna(p) ? { t: 'postac', p: this.publiczna(p) } : { t: 'znika', id: p.id }); }
   listaAdmina() {
     const l = [...this.postacie.values()].map(p => ({ ...this.publiczna(p), pokoj: p.pokoj, kod: p.kod || null, wystawiona: !!p.wystawiona, wyciszona: !!p.wyciszona }));
-    for (const [w, s] of this.gniazda()) if (s.admin) this.wyslij(w, { t: 'lista', postacie: l, goscie: this.stan.goscie });
+    for (const [w, s] of this.gniazda()) if (s.admin) this.wyslij(w, { t: 'lista', postacie: l, goscie: this.stan.goscie, scena: this.stan.scena ? { id: this.stan.scena.id, punkt: this.stan.scena.punkt } : null });
   }
   sesja() {
     const { glosowanie: g, ...r } = this.stan.sesja;
@@ -111,7 +128,7 @@ export class Swiat extends DurableObject {
   wiadomosc(pokoj, m) {
     m = { ...m, czas: Date.now() };
     const l = this.log[pokoj] ||= []; l.push(m); if (l.length > NA_POKOJ) l.splice(0, l.length - NA_POKOJ);
-    this.ctx.storage.put('log', this.log);
+    this.ctx.storage.put('log:' + pokoj, l);
     this.doPokoju(pokoj, { t: 'wiad', m });
   }
   blad(w, tresc) { this.wyslij(w, { t: 'blad', tresc }); }
@@ -145,7 +162,7 @@ export class Swiat extends DurableObject {
       if ([...this.postacie.values()].filter(p => p.gosc).length >= MAKS_GOSCI) return this.blad(w, 'Nie ma już miejsc dla gości.');
       const imie = tekst(d.imie, 30);
       if (klucz(imie).length < 2) return this.blad(w, 'Podaj imię postaci, co najmniej 2 litery.');
-      if ([...this.postacie.values()].some(p => klucz(p.imie) === klucz(imie))) return this.blad(w, 'To imię jest już zajęte. Wybierz inne.');
+      if ([...this.postacie.values(), ...NPC].some(p => klucz(p.imie) === klucz(imie))) return this.blad(w, 'To imię jest już zajęte. Wybierz inne.');
       const p = { id: nowyId(), imie, tytul: 'gość', wyglad: wyglad(d.wyglad), pokoj: 'plac', k: 0, role: {}, gosc: true };
       if (p.wyglad.n === 'korona') p.wyglad.n = 'brak';
       this.postaw(p, 'plac', ...POKOJE.plac.start);
@@ -171,7 +188,8 @@ export class Swiat extends DurableObject {
   }
 
   // --- wiadomości od przeglądarki --------------------------------------------
-  async webSocketMessage(w, dane) {
+  async webSocketMessage(w, dane) { await this.odbierz(w, dane); this.pilnujObrad(); }
+  async odbierz(w, dane) {
     if (typeof dane !== 'string' || dane.length > 4000) return;
     let d; try { d = JSON.parse(dane); } catch { return; }
     if (!d || typeof d !== 'object') return;
@@ -183,6 +201,7 @@ export class Swiat extends DurableObject {
     if (!this.limit(w, 'akcja', s.admin ? 30 : 6, s.admin ? 15 : 1.2)) return this.blad(w, 'Za szybko. Odczekaj chwilę.');
     if (s.admin && d.t === 'admin') return this.administracja(w, s, d);
     if (d.t === 'mow') return this.mow(w, s, p, d);
+    if (d.t === 'npc') return this.zapytajNpc(w, s, p, d);
     if (d.t === 'gest' && p && Object.hasOwn(GESTY, d.g)) return this.doPokoju(p.pokoj, { t: 'gest', id: p.id, g: d.g });
     if (d.t === 'wyglad' && p && !s.admin) { const n = p.wyglad.n; p.wyglad = wyglad(d.wyglad); if (p.wyglad.n === 'korona' && n !== 'korona') p.wyglad.n = n; this.zapisz(p); return this.pokazPostac(p); }
     if (d.t === 'kolejka' && p) {
@@ -208,7 +227,152 @@ export class Swiat extends DurableObject {
     if (!p.czeka) { Object.defineProperty(p, 'czeka', { value: true, configurable: true, enumerable: false }); this.ctx.storage.getAlarm().then(a => a || this.ctx.storage.setAlarm(Date.now() + 5000)); }
     this.doPokoju(p.pokoj, { t: 'ruch', id: p.id, x: p.x, y: p.y, k: p.k });
   }
-  alarm() { for (const p of this.postacie.values()) if (p.czeka) { delete p.czeka; this.zapisz(p); } }
+  async alarm() {
+    for (const p of this.postacie.values()) if (p.czeka) { delete p.czeka; this.zapisz(p); }
+    const z = this.stan.scena; if (!z || z.pauza) return;
+    if (Date.now() >= z.nast - 60) this.krokSceny();
+    if (this.stan.scena && !this.stan.scena.pauza) await this.ctx.storage.setAlarm(this.stan.scena.nast);
+  }
+
+  // --- rozmówcy sterowani przez symulator ---------------------------------------
+  // Odpowiedź słyszy cała sala. Do historii rozmowy nie trafia, żeby jej nie zasypać.
+  mowiNpc(n, tekst) { this.doPokoju(n.pokoj, { t: 'wiad', m: { r: 'mowa', id: 'npc:' + NPC.indexOf(n), imie: n.imie, tytul: n.tytul, tekst, czas: Date.now() } }); }
+  zapytajNpc(w, s, p, d) {
+    const n = Number.isInteger(d.nr) && NPC[d.nr], q = n && Number.isInteger(d.q) && n.pytania[d.q]; if (!q || this.gdzie(s) !== n.pokoj) return;
+    if (p) {
+      if (Math.max(Math.abs(p.x - n.x), Math.abs(p.y - n.y)) > 3) return this.blad(w, `Podejdź bliżej. ${n.imie} Cię nie słyszy.`);
+      if (!s.admin && this.wCiszy(w, p)) return;
+      this.doPokoju(p.pokoj, { t: 'wiad', m: { r: 'mowa', id: p.id, imie: p.imie, tytul: p.gosc ? 'gość' : p.tytul, tekst: q[0], czas: Date.now() } });
+    } else if (!s.admin) return;
+    this.mowiNpc(n, q[1]);
+  }
+
+  // --- zapisane sceny -------------------------------------------------------------
+  // Obrady Senatu trwają same, dopóki ktoś je ogląda. Wyłącza je „Zakończ scenę" albo zamknięcie posiedzenia, a włącza przycisk „Posiedzenie Senatu".
+  widza(id) { return id === 'senat' ? ['senat', ...TELEWIZORY] : [SCENY[id].pokoj]; }
+  widownia(id) { const l = this.widza(id); return this.gniazda().some(([, s]) => l.includes(this.gdzie(s))); }
+  pilnujObrad() { if (this.stan.obrady !== false && !this.stan.scena && !this.stan.sesja.otwarta && this.widownia('senat')) this.zacznijScene('senat', true); }
+  scena(n) { const z = this.stan.scena; return z && SCENY[z.id].pokoj === n ? { id: z.id, stoi: z.stoi || null, temat: SCENY[z.id].punkty[z.punkt].temat } : null; }
+  sterowane() { return new Set(this.gniazda().map(([, s]) => s.id).filter(Boolean)); }
+  // Przestawia wiele postaci naraz: najpierw wszyscy schodzą, potem zajmują miejsca, a sale odświeżają się raz.
+  przestaw(ruchy) {
+    const sale = new Set(); for (const r of ruchy) { sale.add(r.p.pokoj); sale.add(r.pokoj); r.p.pokoj = ''; }
+    for (const r of ruchy) { this.postaw(r.p, r.pokoj, r.x, r.y, r.k); r.p.wystawiona = r.wystawiona; this.zapisz(r.p); }
+    for (const n of sale) this.widokPokoju(n);
+  }
+  // Obrady włączone samoczynnie nikogo nie zwołują: przemawiają ci, którzy są na sali.
+  zacznijScene(id, sama) {
+    this.zakonczScene(); const d = SCENY[id], zajete = this.sterowane(), powrot = [], ruchy = [], S = this.stan.sesja;
+    if (!sama) for (const [imie, x, y, k] of d.obsada) {
+      const p = [...this.postacie.values()].find(p => !p.gosc && p.imie === imie); if (!p || zajete.has(p.id) || (p.pokoj === d.pokoj && p.x === x && p.y === y && p.wystawiona)) continue;
+      powrot.push({ id: p.id, pokoj: p.pokoj, x: p.x, y: p.y, k: p.k, wystawiona: !!p.wystawiona }); ruchy.push({ p, pokoj: d.pokoj, x, y, k, wystawiona: true });
+    }
+    this.przestaw(ruchy); for (const r of powrot) { const p = this.postacie.get(r.id); r.nx = p.x; r.ny = p.y; }
+    const z = this.stan.scena = { id, punkt: 0, kw: 0, wstep: !!d.otwarcie, nast: Date.now() + 3000, stoi: null, powrot, sesja: false };
+    if (d.pokoj === 'senat' && !S.otwarta) { z.sesja = true; S.otwarta = true; S.temat = d.punkty[0].temat; this.rozeslijSesje(); }
+    this.zapiszStan(); this.ctx.storage.setAlarm(z.nast); this.widokPokoju(d.pokoj); this.listaAdmina();
+  }
+  // Przejście pieszo: serwer od razu zapisuje cel, a przeglądarki pokazują całą drogę. Zwraca czas marszu, 0 gdy nie ma przejścia.
+  marsz(p, x, y, k) {
+    const r = POKOJE[p.pokoj], ludzie = new Set([...this.postacie.values()].filter(q => q !== p && q.pokoj === p.pokoj && this.obecna(q)).map(q => q.x + ',' + q.y)); if (ludzie.has(x + ',' + y) || (p.x === x && p.y === y)) return 0;
+    for (const zajete of [ludzie, new Set()]) {
+      const q = [[p.x, p.y]], skad = new Map([[p.x + ',' + p.y, null]]);
+      while (q.length && !skad.has(x + ',' + y)) { const c = q.shift(); for (const [a, b] of RUCH) { const X = c[0] + a, Y = c[1] + b, i = X + ',' + Y; if (skad.has(i) || !wolne(r, X, Y) || zajete.has(i) || r.przejscia[i]) continue; skad.set(i, c); q.push([X, Y]); } }
+      if (!skad.has(x + ',' + y)) continue; const droga = []; for (let c = [x, y]; c; c = skad.get(c + '')) droga.unshift(c);
+      p.x = x; p.y = y; p.k = k; delete p.czeka; this.zapisz(p); this.doPokoju(p.pokoj, { t: 'marsz', id: p.id, droga, k }); return droga.length * 150;
+    }
+    return 0;
+  }
+  // Wejście na mównicę; miejsce w ławie zostaje zapamiętane.
+  naMownice(p, scena) {
+    const [x, y] = POKOJE.senat.mownica, dom = { id: p.id, x: p.x, y: p.y, k: p.k, scena }, ms = this.marsz(p, x, y, 0);
+    if (ms) { this.stan.zejscia = [...(this.stan.zejscia || []).filter(d => d.id !== p.id), dom]; this.zapiszStan(); } return ms;
+  }
+  // Mówcy, którzy skończyli, wracają do ławy. Kto odszedł sam albo gra nim gracz, tego nie ruszamy.
+  zMownicy(poza, zaraz) {
+    const [x, y] = POKOJE.senat.mownica, zajete = this.sterowane(), l = this.stan.zejscia || []; if (!l.length) return;
+    this.stan.zejscia = l.filter(d => { const p = this.postacie.get(d.id); if (!p || p.pokoj !== 'senat' || p.x !== x || p.y !== y || this.online(p.id)) return false; if (d.id === poza || (d.scena && zajete.has(p.id) && !zaraz)) return true; if (d.scena && zajete.has(p.id)) return false; if (zaraz) { p.x = d.x; p.y = d.y; p.k = d.k; this.zapisz(p); } else if (!this.marsz(p, d.x, d.y, d.k)) this.przenies(p, 'senat', d.x, d.y, d.k); return false; }); this.zapiszStan();
+  }
+  // --- goście w loży i transmisja TVKorona -----------------------------------------
+  // Krul i ministrowie wchodzą głównymi drzwiami i siadają w swojej loży. Kto gra swoją postacią, tego scena nie rusza.
+  wejscieGosci(z, imiona) {
+    this.odprowadz(z); const zajete = this.sterowane(), L = POKOJE.senat.loza, wolna = [...L.rzad], l = [];
+    for (const imie of imiona) {
+      const p = [...this.postacie.values()].find(p => p.imie === imie && !p.gosc); if (!p || zajete.has(p.id) || p.pokoj === 'senat' || !this.obecna(p)) continue;
+      const m = p.role.krul ? L.krul : wolna.shift(); if (m) l.push({ p, m, id: p.id, pokoj: p.pokoj, x: p.x, y: p.y, k: p.k, wystawiona: !!p.wystawiona });
+    }
+    if (!l.length) return 0;
+    this.przestaw(l.map(({ p }, i) => ({ p, pokoj: 'senat', x: 24, y: 36 - i, k: 3, wystawiona: true })));
+    const ms = Math.max(...l.map(({ p, m }) => this.marsz(p, ...m, 0))); z.goscie = l.map(({ p, m, ...r }) => ({ ...r, nx: p.x, ny: p.y })); z.krul = l.some(({ p }) => p.role.krul); return ms;
+  }
+  wyjscieGosci(z) {
+    this.zMownicy(); const zajete = this.sterowane(); let ms = 0;
+    for (const g of z.goscie || []) { const p = this.postacie.get(g.id); if (!p || zajete.has(p.id) || p.pokoj !== 'senat' || p.x !== g.nx || p.y !== g.ny) continue; for (const x of [24, 23, 25]) { const t = this.marsz(p, x, 36, 0); if (t) { ms = Math.max(ms, t); g.nx = p.x; g.ny = p.y; break; } } }
+    return ms;
+  }
+  // Powrót tam, skąd przyszli. Przestawionych w tym czasie przez kogoś innego nie ruszamy, a na tych, którymi ktoś gra, czekamy.
+  odprowadz(z) {
+    if (!z.goscie?.length) return; const zajete = this.sterowane(), tu = z.goscie.filter(g => { const p = this.postacie.get(g.id); return p && p.pokoj === 'senat' && p.x === g.nx && p.y === g.ny; });
+    z.goscie = tu.filter(g => zajete.has(g.id)); this.przestaw(tu.filter(g => !zajete.has(g.id)).map(g => ({ ...g, p: this.postacie.get(g.id) })));
+  }
+  nadaj(o) { this.tv = o; const t = JSON.stringify({ t: 'tv', tv: o }); for (const [w, s] of this.gniazda()) if (TELEWIZORY.includes(this.gdzie(s))) try { w.send(t); } catch { /* połączenie się zamyka */ } }
+  // Kadr z sali: mówca i osoby obok niego.
+  kadr(p, x, y, temat, tekst) {
+    this.nadaj({ co: 'senat', x, y, temat, tekst, kto: p && { id: p.id, imie: p.imie, tytul: p.tytul }, osoby: [...this.postacie.values()].filter(q => q.pokoj === 'senat' && this.obecna(q) && Math.abs(q.x - x) <= 6 && Math.abs(q.y - y) <= 4).map(q => ({ id: q.id, wyglad: q.wyglad, x: q.x, y: q.y, k: q.k })) });
+  }
+  // Danusia mówi ze studia, zwykle wtedy, gdy kolejny mówca idzie do mównicy. Zwraca czas wypowiedzi.
+  // W czasie „Wiadomości” milczy, bo prowadzi wydanie.
+  danusia(z, temat, lista) {
+    if (emisja(Date.now(), this.stan.wydanie)) return 0;
+    const n = NPC.find(n => n.imie === 'Danusia'); if (!n) return 0; const nr = (this.kolej ||= new Map()).get(lista) || 0; this.kolej.set(lista, nr + 1); const tekst = lista[nr % lista.length];
+    this.mowiNpc(n, tekst); this.nadaj({ co: 'studio', temat, tekst }); return 2600 + tekst.length * 55;
+  }
+  // Porządek jednego punktu: dyskusja senatorów, w jej trakcie wizyta gości, na końcu zamknięcie.
+  porzadek(d, z) {
+    const pk = d.punkty[z.punkt], M = d.prowadzi, l = [...pk.kwestie], v = pk.wizyta;
+    if (v?.length) { l.splice(2, 0, ['+', v.map(k => k[0])], [M, null], v[0]); if (v[1]) l.splice(7, 0, v[1]); l.push(['-']); }
+    return M ? [...(z.wstep ? [[M, d.otwarcie]] : []), [M, d.wstep.replace('{t}', pk.temat)], ...l, [M, d.koniec]] : l;
+  }
+  powitanie(z) {
+    const l = (z.goscie || []).map(g => this.postacie.get(g.id)).filter(p => p?.pokoj === 'senat'); if (!l.length) return null;
+    const r = l.filter(p => !p.role.krul).map(p => `${p.tytul}, ${p.imie}`).join('; '), k = l.find(p => p.role.krul);
+    return k ? `Proszę o powstanie. Na salę przybywa ${k.imie}, ${k.tytul}.${r ? ` W loży Rządu: ${r}.` : ''}` : `W loży Rządu zasiada: ${r}. Witam w imieniu Wysokiego Senatu.`;
+  }
+  zakonczScene() {
+    const z = this.stan.scena; if (!z) return; const d = SCENY[z.id]; this.stan.scena = null; if (d.pokoj === 'senat') { this.zMownicy(null, true); this.odprowadz(z); this.nadaj(null); }
+    // Wracają tylko ci, których w trakcie sceny nikt nie przestawił.
+    this.przestaw(z.powrot.map(r => ({ ...r, p: this.postacie.get(r.id) })).filter(r => r.p && r.p.pokoj === d.pokoj && r.p.x === r.nx && r.p.y === r.ny));
+    if (z.sesja) { Object.assign(this.stan.sesja, { otwarta: false, temat: '', glos: null, glosowanie: null }); this.stan.kolejki.senat = []; this.rozeslijSesje(); }
+    this.zapiszStan(); this.widokPokoju(d.pokoj); this.listaAdmina();
+  }
+  krokSceny() {
+    const z = this.stan.scena, d = SCENY[z.id], S = this.stan.sesja, zajete = this.sterowane(), t = Date.now();
+    if (!this.widownia(z.id)) { if (z.id === 'senat') { this.zMownicy(null, true); this.odprowadz(z); this.tv = null; } z.pauza = true; z.stoi = null; return this.zapiszStan(); }
+    // Głosowanie zarządzone przez prowadzącego ma pierwszeństwo przed debatą.
+    if (d.pokoj === 'senat' && S.glosowanie?.trwa) { z.nast = t + 5000; return this.zapiszStan(); }
+    for (let i = 0; i < 200; i++) {
+      const pk = d.punkty[z.punkt], l = this.porzadek(d, z), oglos = () => { z.stoi = null; if (z.sesja) S.glos = null; this.doPokoju(d.pokoj, { t: 'scena', scena: this.scena(d.pokoj) }); if (z.sesja) this.rozeslijSesje(); else this.zapiszStan(); };
+      if (z.kw >= l.length) {
+        this.odprowadz(z); z.punkt = (z.punkt + 1) % d.punkty.length; z.kw = 0; z.wstep = false; if (z.sesja) S.temat = d.punkty[z.punkt].temat; this.listaAdmina();
+        [...this.postacie.values()].filter(p => p.pokoj === d.pokoj && this.obecna(p) && !zajete.has(p.id)).sort(() => Math.random() - .5).slice(0, 7).forEach(p => this.doPokoju(d.pokoj, { t: 'gest', id: p.id, g: 'brawa' })); continue;
+      }
+      if (l[z.kw][0] === '+') {
+        const ms = this.wejscieGosci(z, l[z.kw++][1]); if (!ms) { if (!z.goscie?.length) z.kw++; continue; }
+        z.nast = t + Math.max(ms + 400, this.danusia(z, pk.temat, z.krul ? DANUSIA.krul : DANUSIA.rzad)); if (z.krul) [...this.postacie.values()].filter(p => p.pokoj === 'senat' && this.obecna(p) && p.y < 4 && !p.role.krul).forEach(p => this.doPokoju('senat', { t: 'gest', id: p.id, g: 'uklon' })); return oglos();
+      }
+      if (l[z.kw][0] === '-') { z.kw++; const ms = this.wyjscieGosci(z); if (!ms) continue; z.nast = t + Math.max(ms + 400, this.danusia(z, pk.temat, DANUSIA.wyjscie)); return oglos(); }
+      const imie = l[z.kw][0], tekst = l[z.kw++][1] ?? this.powitanie(z); if (!tekst) continue;
+      const npc = NPC.find(n => n.imie === imie && n.pokoj === d.pokoj), p = [...this.postacie.values()].find(p => p.imie === imie && p.pokoj === d.pokoj && this.obecna(p) && !zajete.has(p.id)); if (!npc && !p) continue;
+      if (d.pokoj === 'senat') {
+        this.zMownicy(p?.id); const [mx, my] = POKOJE.senat.mownica;
+        if (p && imie !== d.prowadzi && !p.role.krul && (p.x !== mx || p.y !== my)) { const ms = this.naMownice(p, true); if (ms) { z.kw--; z.stoi = null; z.marsze = (z.marsze || 0) + 1; const mowi = pk.danusia && z.marsze % 2 === 0 ? this.danusia(z, pk.temat, z.marsze % 8 ? pk.danusia : DANUSIA.ogolne) : (this.kadr(p, mx, my, pk.temat, ''), 0); z.nast = t + Math.max(ms + 500, mowi); if (z.sesja) S.glos = { id: p.id, imie }; this.doPokoju(d.pokoj, { t: 'scena', scena: this.scena(d.pokoj) }); if (z.sesja) this.rozeslijSesje(); else this.zapiszStan(); return; } }
+      }
+      z.nast = t + Math.min(15000, 4200 + tekst.length * 62); z.stoi = p ? p.id : null; if (p && z.id === 'senat') this.kadr(p, p.x, p.y, pk.temat, tekst); if (z.sesja) S.glos = p ? { id: p.id, imie } : null;
+      this.doPokoju(d.pokoj, { t: 'scena', scena: this.scena(d.pokoj) }); if (z.sesja) this.rozeslijSesje(); else this.zapiszStan();
+      if (npc) this.mowiNpc(npc, tekst); else this.doPokoju(d.pokoj, { t: 'wiad', m: { r: 'mowa', id: p.id, imie, tytul: p.tytul, tekst, czas: t } }); return;
+    }
+    z.stoi = null; z.nast = t + 15000; this.zapiszStan();
+  }
 
   wCiszy(w, p) { if (p.wyciszona) this.blad(w, 'Administrator wyciszył tę postać.'); return !!p.wyciszona; }
   mow(w, s, p, d) {
@@ -248,14 +412,14 @@ export class Swiat extends DurableObject {
       const q = this.postacie.get(d.id); Q[n] = Q[n].filter(i => i !== d.id);
       if (q && d.a === 'przyjmij') {
         if (n === 'tron') { this.wiadomosc('tron', { r: 'laska', tekst: `Na audiencję staje ${q.imie}${q.gosc ? '' : (q.tytuly || [q.tytul]).filter(Boolean).map(t => ', ' + t).join('')}.` }); if (q.pokoj === 'tron') this.przenies(q, 'tron', ...POKOJE.tron.audiencja, 3); }
-        else { S.glos = { id: q.id, imie: q.imie }; oglos(`Głos ma ${q.imie}.`); if (q.pokoj === 'senat') this.przenies(q, 'senat', ...POKOJE.senat.mownica, 0); }
+        else { S.glos = { id: q.id, imie: q.imie }; oglos(`Głos ma ${q.imie}.`); if (q.pokoj === 'senat') { this.zMownicy(q.id); if (!this.naMownice(q)) this.przenies(q, 'senat', ...POKOJE.senat.mownica, 0); } }
       }
       return this.rozeslijSesje();
     }
     if (!senat) return;
     if (d.a === 'otworz') { S.otwarta = true; S.temat = tekst(d.temat, 120); oglos(`${kto} otwiera posiedzenie Senatu Koronnego.${S.temat ? ' Porządek obrad: ' + S.temat + '.' : ''}`); }
-    else if (d.a === 'zamknij') { if (S.glosowanie?.trwa) return this.blad(w, 'Najpierw zakończ głosowanie.'); Object.assign(S, { otwarta: false, temat: '', glos: null, glosowanie: null }); Q.senat = []; oglos(`${kto} zamyka posiedzenie Senatu Koronnego.`); }
-    else if (d.a === 'odbierz') { S.glos = null; oglos('Dziękuję. Głos wraca do prowadzącego.'); }
+    else if (d.a === 'zamknij') { if (S.glosowanie?.trwa) return this.blad(w, 'Najpierw zakończ głosowanie.'); if (this.stan.scena?.id === 'senat') { this.stan.obrady = false; this.zakonczScene(); } Object.assign(S, { otwarta: false, temat: '', glos: null, glosowanie: null }); Q.senat = []; this.zMownicy(); oglos(`${kto} zamyka posiedzenie Senatu Koronnego.`); }
+    else if (d.a === 'odbierz') { S.glos = null; this.zMownicy(); oglos('Dziękuję. Głos wraca do prowadzącego.'); }
     else if (d.a === 'cisza') oglos('Proszę o ciszę na sali!');
     else if (d.a === 'glosowanie') {
       if (!S.otwarta) return this.blad(w, 'Najpierw otwórz posiedzenie.'); if (S.glosowanie?.trwa) return this.blad(w, 'Głosowanie już trwa.');
@@ -280,11 +444,12 @@ export class Swiat extends DurableObject {
       case 'pokoj': if (!Object.hasOwn(POKOJE, d.pokoj)) return; s.id = null; s.pokoj = d.pokoj; w.serializeAttachment(s); return this.widok(w, s);
       case 'zapisz': {
         const imie = tekst(d.imie, 40); if (klucz(imie).length < 2) return this.blad(w, 'Podaj imię postaci.');
-        if ([...this.postacie.values()].some(q => q.id !== p?.id && klucz(q.imie) === klucz(imie))) return this.blad(w, 'Postać o tym imieniu już istnieje.');
+        if ([...this.postacie.values(), ...NPC].some(q => (!p || q.id !== p.id) && klucz(q.imie) === klucz(imie))) return this.blad(w, 'Postać o tym imieniu już istnieje.');
         if (!p && this.postacie.size >= MAKS_POSTACI) return this.blad(w, 'Osiągnięto limit postaci.');
         const r = d.role || {}, q = p || { id: nowyId(), pokoj: s.pokoj, k: 0, wystawiona: true };
         const l = Array.isArray(d.tytuly) ? tytuly(d.tytuly) : p?.tytuly && d.tytul === p.tytul ? p.tytuly : tytuly([d.tytul]);
         Object.assign(q, { imie, tytul: glowny(l), tytuly: l, wyglad: wyglad(d.wyglad), role: { senator: !!r.senator, marszalek: !!r.marszalek, krul: !!r.krul } });
+        if (d.orszak !== undefined) { if (Object.hasOwn(ORSZAKI, d.orszak) && d.orszak !== 'brak') q.orszak = d.orszak; else delete q.orszak; }
         if (!p) { const c = this.gdzie(s), z = POKOJE[c]; this.postaw(q, c, ...(Number.isInteger(d.x) && Number.isInteger(d.y) ? [d.x, d.y] : z.start)); this.postacie.set(q.id, q); }
         this.zapisz(q); this.pokazPostac(q); this.wyslij(w, { t: 'zapisano', id: q.id, nowa: !p }); return this.listaAdmina();
       }
@@ -302,8 +467,18 @@ export class Swiat extends DurableObject {
         if (!p || !Object.hasOwn(POKOJE, d.pokoj)) return; const [x, y] = Number.isInteger(d.x) && Number.isInteger(d.y) ? [d.x, d.y] : POKOJE[d.pokoj].start;
         p.wystawiona ||= !this.online(p.id); this.przenies(p, d.pokoj, x, y, [0, 1, 2, 3].includes(d.k) ? d.k : p.k); return this.listaAdmina();
       }
+      case 'scena':
+        if (d.id === null) { if (this.stan.scena?.id === 'senat') this.stan.obrady = false; return this.zakonczScene(); } if (!Object.hasOwn(SCENY, d.id)) return;
+        if (this.stan.sesja.glosowanie?.trwa) return this.blad(w, 'Najpierw zakończ głosowanie.');
+        if (d.id === 'senat') this.stan.obrady = true; this.zacznijScene(d.id); if (!s.id) { s.pokoj = SCENY[d.id].pokoj; w.serializeAttachment(s); this.widok(w, s); } return;
+      case 'dalej': { const z = this.stan.scena; if (!z) return; this.odprowadz(z); z.punkt = (z.punkt + 1) % SCENY[z.id].punkty.length; z.kw = 0; z.wstep = false; z.pauza = false; if (z.sesja) this.stan.sesja.temat = SCENY[z.id].punkty[z.punkt].temat; this.krokSceny(); if (!z.pauza) this.ctx.storage.setAlarm(z.nast); return this.listaAdmina(); }
+      case 'wydanie': {
+        const nr = d.nr; if (nr !== null && !(Number.isInteger(nr) && WYDANIA[nr])) return; const czas = Date.now();
+        this.stan.wydanie = nr === null ? null : { nr, od: czas }; this.zapiszStan(); for (const [g] of this.gniazda()) this.wyslij(g, { t: 'wydanie', wydanie: this.stan.wydanie, czas }); return;
+      }
+      case 'npcmow': { const n = Number.isInteger(d.nr) && NPC[d.nr], t = tekst(d.tekst, 400); if (n && t) this.mowiNpc(n, t); return; }
       case 'goscie': this.stan.goscie = !this.stan.goscie; this.zapiszStan(); return this.listaAdmina();
-      case 'czysc': { const n = this.gdzie(s); this.log[n] = []; this.ctx.storage.put('log', this.log); return this.widokPokoju(n); }
+      case 'czysc': { const n = this.gdzie(s); delete this.log[n]; this.ctx.storage.delete('log:' + n); return this.widokPokoju(n); }
       case 'glosy': {
         // Głosy senatorów, których nikt nie odgrywa.
         const v = this.stan.sesja.glosowanie; if (!v?.trwa || !WYBORY.includes(d.g)) return this.blad(w, 'Nie trwa teraz żadne głosowanie.');

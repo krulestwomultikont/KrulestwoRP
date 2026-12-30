@@ -1,6 +1,7 @@
 // Cała grafika rysowana jest w kodzie. Pole ma 24 piksele, a otoczenie rysuje się w siatce 16 × 16 powiększonej półtora raza,
 // dzięki czemu między postaciami jest więcej miejsca.
 import { POKOJE, obiekt } from './mapy.js';
+import { DUZE, NOWE, NA_SCIANIE, SMOK, smok, gmach, nowyPrzedmiot, instrument } from './rysunki.js';
 export const P = 24;
 const Q = P / 16;
 const plotno = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -13,7 +14,7 @@ const rysik = (c, ox = 0, oy = 0) => (k, x, y, w = 1, h = 1) => { c.fillStyle = 
 const rysikP = (c, ox = 0, oy = 0) => (k, x, y, w = 1, h = 1) => { const a = Math.round(x * Q), b = Math.round(y * Q); c.fillStyle = k; c.fillRect(ox + a, oy + b, Math.max(1, Math.round((x + w) * Q) - a), Math.max(1, Math.round((y + h) * Q) - b)); };
 
 export const herby = {};
-export const wczytajHerby = () => Promise.all(['korona', 'binturong', 'kirin', 'kwiatosmok', 'sowa', 'sum', 'swinka', 'zaba'].map(n => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = `herby/${n}.png`; herby[n] = i; })));
+export const wczytajHerby = () => Promise.all(['korona', 'binturong', 'kirin', 'kwiatosmok', 'sowa', 'sum', 'swinka', 'zaba', 'soplicowo'].map(n => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = `herby/${n}.png`; herby[n] = i; })));
 
 // --- Postacie ---------------------------------------------------------------
 const CZERN = '#1d1720', ZLOTO = '#f0c64a', TECZA = ['#d8434a', '#ec8f35', '#f0d048', '#58a85a', '#4a78c8', '#8a56b8'];
@@ -256,11 +257,30 @@ function karabin(r, k, [m, j], reka) {
 const pamiec = new Map();
 // Płótno postaci: stopy na dole, z boków miejsce na skrzydła i przedmioty, u góry na nakrycia głowy.
 export const SZ = 34, WY = 36;
+// Mały gremlin: o połowę niższy od człowieka, z długimi uszami na boki, w za dużej szacie i z laską.
+function gremlin(r, w, k, f) {
+  const s = w.s, sc = cien(s, .78), sj = jasn(s, 26), u = w.u, uc = cien(u, .72), uj = jasn(u, 22), d = w.d, dc = cien(d, .8), h = w.w, bok = k === 2, tyl = k === 3, a = f === 1 ? 1 : 0, b = f === 2 ? 1 : 0;
+  r(sc, bok ? 6 : 5, 22 - a, 2, 1); r(sc, 9, 22 - b, 2, 1);
+  r(u, 5, 15, 6, 2); r(u, 4, 16, 8, 5); r(u, 3, 19, 10, 3); r(uc, 3, 21, 10, 1); r(uj, 4, 17, 1, 3);
+  if (bok) { r(d, 10, 16, 2, 5); r(uc, 6 + a - b, 16, 4, 3); r(s, 8 + a - b, 19, 2, 1); }
+  else { r(uc, 2, 16, 2, 3); r(uc, 12, 16, 2, 3); r(s, 2, 19, 2, 1); r(s, 12, 19, 2, 1); if (!tyl) { r(d, 6, 16, 4, 5); r(dc, 7, 16, 2, 5); r(cien(u, .5), 5, 18, 6, 1); } else r(uc, 7, 17, 2, 4); }
+  if (bok) { r(s, 4, 7, 8, 8); r(s, 12, 9, 1, 4); r(sc, 5, 14, 7, 1); r(s, 0, 8, 6, 3); r(s, -3, 8, 4, 2); r(sc, 0, 10, 5, 1); r('#d79a8c', -1, 9, 5, 1); }
+  else {
+    r(s, 4, 7, 8, 8); r(s, 3, 8, 10, 6); r(sc, 4, 14, 8, 1);
+    for (const m of [0, 1]) { const e = (c, x, y, sz, wy) => r(c, m ? 16 - x - sz : x, y, sz, wy); e(s, 0, 9, 4, 3); e(s, -3, 8, 4, 3); e(s, -5, 7, 3, 2); e(sc, -1, 11, 4, 1); if (!tyl) { e('#d79a8c', -2, 9, 4, 1); e('#d79a8c', 1, 10, 2, 1); } }
+  }
+  r(sj, 6, 7, 4, 1); if (tyl) for (const y of [11, 13]) r(h, 4, y, 8, 1); else if (bok) { r(h, 4, 11, 1, 3); r(h, 5, 13, 1, 1); } else for (const x of [3, 12]) r(h, x, 12, 1, 2); for (const x of [5, 8, 10]) r(h, x, 6, 1, 1);
+  if (bok) { r(sc, 9, 8, 3, 1); r('#f1ecc4', 9, 9, 3, 2); r(w.o || CZERN, 11, 9, 1, 2); r(sc, 11, 12, 2, 1); }
+  else if (!tyl) { r(sc, 5, 8, 2, 1); r(sc, 9, 8, 2, 1); r('#f1ecc4', 4, 9, 3, 2); r('#f1ecc4', 9, 9, 3, 2); r(w.o || CZERN, 5, 9, 2, 2); r(w.o || CZERN, 9, 9, 2, 2); r(sj, 7, 11, 2, 1); r(sc, 6, 13, 4, 1); }
+  if (w.p === 'laska') { const x = tyl ? 1 : 14, c = w.pk || '#8a5a30'; r(c, x, 15, 1, 8); r(jasn(c, 30), x, 15, 1, 1); r(c, x - 1, 16, 1, 1); if (bok) { r(uc, 10, 17, 3, 2); r(s, 13, 18, 1, 1); } }
+}
+// Mała istota siada na poduszce, a przy mównicy staje na podeście, żeby było ją widać zza blatu.
+export const podwyzszenie = (w, n, x, y, siedzi) => w.g !== 'gremlin' ? 0 : siedzi ? 5 : n === 'senat' && x === POKOJE.senat.mownica[0] && y === POKOJE.senat.mownica[1] ? 7 : 0;
 export function postac(w, k, f) {
   const id = JSON.stringify(w) + k + f; let c = pamiec.get(id); if (c) return c;
   if (pamiec.size > 1500) pamiec.clear();
   const s = plotno(SZ, WY), g = s.getContext('2d'), r = rysik(g, 9, 12), kk = k === 1 ? 2 : k;
-  if (w.g === 'gwardzista') gwardzista(r, kk); else if (w.g === 'paladyn') paladyn(r, kk, f); else if (w.g === 'pancerz') { if (kk === 3) karabin(r, kk, bron[w.kar], w.s); pancerz(r, kk, f); if (kk !== 3) karabin(r, kk, bron[w.kar], w.s); } else {
+  if (w.g === 'gremlin') gremlin(r, w, kk, f); else if (w.g === 'gwardzista') gwardzista(r, kk); else if (w.g === 'paladyn') paladyn(r, kk, f); else if (w.g === 'pancerz') { if (kk === 3) karabin(r, kk, bron[w.kar], w.s); pancerz(r, kk, f); if (kk !== 3) karabin(r, kk, bron[w.kar], w.s); } else {
   if (kk === 3 && w.kar) karabin(r, kk, bron[w.kar], w.s);
   if (kk !== 3) { skrzydla(r, w, kk); peleryna(r, w, kk); } else trzyma(r, w, kk);
   cialo(r, w, kk, f); if (kk === 3) { peleryna(r, w, kk); skrzydla(r, w, kk); } glowa(r, w, kk); nakrycie(r, w, kk); if (kk !== 3) trzyma(r, w, kk); if (kk !== 3 && w.kar) karabin(r, kk, bron[w.kar], w.s);
@@ -276,7 +296,7 @@ export function postac(w, k, f) {
 
 const PALADYN = { g: 'paladyn' }, ZOLNIERZ = { g: 'pancerz', kar: 'zolnierz', s: '#dfe3e9' };
 // Strażnicy są częścią wystroju; twarze i włosy różnią się zależnie od miejsca.
-function straznik(rodzaj, x, y) {
+export function straznik(rodzaj, x, y) {
   const wyb = (l, n) => l[Math.floor(los(x, y, n) * l.length)], s = wyb(['#f0c8a4', '#e0ac82', '#b87c54', '#8a5a3c'], 3), w = wyb(['#2a2024', '#4a3324', '#7a5a38', '#8d8a90'], 5);
   if (rodzaj === 'gwardia') return { g: 'gwardzista' }; if (rodzaj === 'swiatynna') return PALADYN;
   if (rodzaj === 'bbk') return { g: 'czlowiek', s, w, f: wyb(['krotkie', 'krotkie', 'lysy'], 7), st: 'garnitur', u: '#26252d', d: '#0e0d11', ok: 'ciemne', kar: 'bbk' };
@@ -317,16 +337,18 @@ function podloga(r, f, x, y, p) {
     case 'podest': r('#a87646', 0, 0, 16, 16); for (let j = 0; j < 4; j++) r('#b9854f', 0, j * 4, 16, 3); if (inna(0, 1)) { r('#6d4524', 0, 11, 16, 5); r('#d8ac4a', 0, 10, 16, 1); } break;
     case 'plyty': r((x + y) % 2 ? '#7f838a' : '#777b83', 0, 0, 16, 16); r('#8f939a', 0, 0, 16, 1); r('#666a72', 0, 15, 16, 1); r('#666a72', 15, 0, 1, 16); break;
     case 'prezbiterium': r((x + y) % 2 ? '#efe9dc' : '#e2dac8', 0, 0, 16, 16); r('#faf6ec', 0, 0, 16, 1); if (inna(0, 1)) { r('#b9ae98', 0, 12, 16, 4); r('#d8ac4a', 0, 11, 16, 1); } if (inna(-1, 0)) r('#d8ac4a', 0, 0, 1, 16); if (inna(1, 0)) r('#d8ac4a', 15, 0, 1, 16); break;
+    case 'taniec': r((x + y) % 2 ? '#c89a5e' : '#b5854a', 0, 0, 16, 16); r((x + y) % 2 ? '#d6ab70' : '#c4935a', 2, 2, 12, 12); r((x + y) % 2 ? '#c89a5e' : '#b5854a', 5, 5, 6, 6); for (const [i, j, a, b, w, h] of [[-1, 0, 0, 0, 2, 16], [1, 0, 14, 0, 2, 16], [0, -1, 0, 0, 16, 2], [0, 1, 0, 14, 16, 2]]) if (inna(i, j)) r('#7a2436', a, b, w, h); break;
     case 'dywan': dywan('#9e2338', '#b8384a', '#e0b44c'); break;
     case 'dywan2': dywan('#2f5a4c', '#3b6c5b', '#c9a24a'); break;
   }
 }
 
 // --- Przedmioty ---------------------------------------------------------------
-const SC = { palac: ['#e3d3b0', '#7a2436'], senat: ['#e9dfc8', '#7a4a2a'], kuluary: ['#e3d3b0', '#7a4a2a'], hol: ['#7d2536', '#5a3a24'], tron: ['#6c1e33', '#5a3a24'], gabinet: ['#2f5345', '#6a4024'], prywatna: ['#7a3044', '#5a3a24'], biblioteka: ['#3f4a3a', '#4a2b17'], sypialnia: ['#4a3560', '#5a3a24'], jadalnia: ['#8a5a3a', '#4a2b17'], rada: ['#34486a', '#6a4024'], katedra: ['#d6cebd', '#8f8674'], trybunal: ['#4a2f3a', '#5f3a22'], premier: ['#e6dcc6', '#6a4024'], wojsko: ['#6f7a5c', '#3f4636'], sluzby: ['#3a4352', '#262c38'], plac: ['#ccc', '#555'] };
+const SC = { palac: ['#e3d3b0', '#7a2436'], senat: ['#e9dfc8', '#7a4a2a'], kuluary: ['#e3d3b0', '#7a4a2a'], hol: ['#7d2536', '#5a3a24'], tron: ['#6c1e33', '#5a3a24'], gabinet: ['#2f5345', '#6a4024'], prywatna: ['#7a3044', '#5a3a24'], biblioteka: ['#3f4a3a', '#4a2b17'], sypialnia: ['#4a3560', '#5a3a24'], jadalnia: ['#8a5a3a', '#4a2b17'], rada: ['#34486a', '#6a4024'], katedra: ['#d6cebd', '#8f8674'], trybunal: ['#4a2f3a', '#5f3a22'], premier: ['#e6dcc6', '#6a4024'], wojsko: ['#6f7a5c', '#3f4636'], sluzby: ['#3a4352', '#262c38'], plac: ['#ccc', '#555'], ogrody: ['#ccc', '#555'], balowa: ['#efe3c8', '#8a2a3c'], gospoda: ['#e8d8b4', '#6b4024'], soplicowo: ['#3a404c', '#20242c'] };
 function przedmiot(r, o, k, n, c, ox, oy, s = {}) {
   const [sc, boaz] = SC[POKOJE[n].styl || n], T = '#6b4024', TJ = '#8d5a33', TC = '#4a2b17', Z = '#d8ac4a', ZC = '#a47a26';
   const sciana = () => { r(sc, 0, -16, 16, 22); r(cien(sc, .9), 0, -16, 1, 22); r(cien(sc, .8), 0, -16, 16, 2); r(Z, 0, 4, 16, 1); r(boaz, 0, 5, 16, 11); r(cien(boaz, 1.2), 2, 7, 12, 6); r(cien(boaz, .7), 0, 14, 16, 2); };
+  if (NOWE.has(o)) return nowyPrzedmiot(r, o, k, s, sciana);
   switch (o) {
     case 'sciana': if (k) { r('#2c2230', 0, 0, 16, 16); r('#3d3042', 1, 1, 14, 14); } else if (s.y) sciana(); break;
     case 'okno': sciana(); r(boaz, 2, -14, 12, 18); r('#8fc3dc', 3, -13, 10, 16); r('#c4e4f0', 4, -12, 3, 6); r(boaz, 7, -13, 2, 16); r(boaz, 3, -6, 10, 1); if (n === 'tron' || n === 'senat') { r('#c94a4a', 3, -13, 4, 3); r('#e0b44c', 9, -13, 4, 3); r('#4a78b8', 3, 0, 4, 3); r('#5aa06a', 9, 0, 4, 3); } break;
@@ -334,7 +356,7 @@ function przedmiot(r, o, k, n, c, ox, oy, s = {}) {
     case 'tablica': { sciana(); r('#1a2320', 0, -13, 16, 16); r(Z, 0, -14, 16, 1); r(Z, 0, 3, 16, 1); for (let i = 0; i < 3; i++) r(['#6fcf7a', '#e0685f', '#e0c060'][i], 3, -10 + i * 4, 4 + (s.x * 3 + i * 5) % 9, 2); break; }
     case 'mapa': sciana(); r('#e3cf9c', 0, -13, 16, 15); r('#86a86a', (s.x * 5) % 7, -10, 8, 5); r('#6f9cb8', 6 - s.x % 4, -4, 7, 4); r(TC, 0, -14, 16, 1); r(TC, 0, 2, 16, 1); break;
     case 'kominek': sciana(); r('#b9b0a2', 0, -4, 16, 20); r('#d2cabd', -1, -5, 18, 2); r('#1d1720', 3, 2, 10, 14); r('#e8742c', 5, 9, 6, 6); r('#f6c84a', 7, 11, 2, 4); break;
-    case 'drzwi': if (n === 'plac') break; if (s.y <= 1) { sciana(); r(TC, 0, -13, 16, 29); r(T, 1, -11, 14, 27); r(TJ, 3, -9, 4, 10); r(TJ, 9, -9, 4, 10); r(TJ, 3, 4, 10, 9); r(Z, s.x % 2 ? 2 : 12, 3, 2, 2); } else { r('#9e2338', 0, 0, 16, 16); r(Z, 0, 0, 16, 1); r(Z, 0, 15, 16, 1); r('#b8384a', 4, 5, 8, 6); } break;
+    case 'drzwi': if (n === 'plac') break; if (n === 'ogrody') { r('#8d8578', 0, 0, 16, 16); r('#b8ae9c', 1, 1, 14, 6); r('#a09684', 1, 9, 14, 6); r(Z, 0, 0, 16, 1); break; } if (s.y <= 1) { sciana(); r(TC, 0, -13, 16, 29); r(T, 1, -11, 14, 27); r(TJ, 3, -9, 4, 10); r(TJ, 9, -9, 4, 10); r(TJ, 3, 4, 10, 9); r(Z, s.x % 2 ? 2 : 12, 3, 2, 2); } else { r('#9e2338', 0, 0, 16, 16); r(Z, 0, 0, 16, 1); r(Z, 0, 15, 16, 1); r('#b8384a', 4, 5, 8, 6); } break;
     case 'kolumna': r('rgba(20,10,25,.25)', -1, 11, 18, 5); r('#b9b0a2', 0, 9, 16, 6); r('#e6e0d6', 3, -22, 10, 32); r('#f6f2ea', 4, -22, 3, 32); r('#c2b9aa', 11, -22, 2, 32); r('#d2cabd', 1, -27, 14, 5); r(Z, 1, -23, 14, 1); r('#d2cabd', 1, 8, 14, 3); break;
     case 'drzewo': r('rgba(20,30,15,.3)', -2, 11, 20, 5); r('#5c3b22', 6, 2, 4, 12); r('#3a6a35', -2, -16, 20, 16); r('#3a6a35', 1, -21, 14, 24); r('#4f8743', 0, -16, 13, 11); r('#4f8743', 3, -20, 9, 5); r('#6ba556', 3, -15, 5, 4); r('#2e562b', 10, -4, 6, 4); break;
     case 'krzak': r('#3a6a35', 1, 3, 14, 11); r('#4f8743', 2, 2, 10, 7); r('#d9607a', 4, 5, 2, 2); r('#f3e6a0', 10, 8, 2, 2); r('#d9607a', 7, 10, 2, 2); break;
@@ -412,7 +434,10 @@ function przod(r, o, k) {
   if (o === 'lawka' && k === 3) { r('#4a2b17', 0, 7, 16, 8); r('#8d5a33', 0, 7, 16, 3); }
 }
 function fasada(c, k, x, y) {
-  const r = rysikP(c, x, y), Z = '#d8ac4a';
+  const Z = '#d8ac4a'; let r = rysikP(c, x, y);
+  if (['palac', 'gospoda', 'soplicowo'].includes(k)) {
+    const [a, b] = gmach(r, k, herby, (o, i, j, w, h) => c.drawImage(o, x + i * Q, y + j * Q, w * Q, h * Q), (kk, i, j, w, h) => { c.fillStyle = kk; c.fillRect(Math.round(x + i), Math.round(y + j), Math.round(w), Math.round(h)); }); r = rysikP(c, x + a * Q, y + b * Q);
+  }
   if (k === 'senat') {
     r('#8f877a', 0, 90, 224, 6); r('#d9d0bd', 4, 32, 216, 58); r('#e9e1d0', 4, 32, 216, 4); r('#c2b9a5', 4, 84, 216, 6); r('#8d3b32', 0, 26, 224, 7);
     for (let i = 0; i < 5; i++) for (const a of [12, 148]) { r('#5b7486', a + i * 13, 44, 8, 13); r('#8fb0c2', a + i * 13, 44, 3, 6); r('#5b7486', a + i * 13, 65, 8, 13); r('#8fb0c2', a + i * 13, 65, 3, 6); }
@@ -465,22 +490,16 @@ function fasada(c, k, x, y) {
     r('#efe8d8', 70, 22, 84, 64); r('#cfc5b0', 70, 34, 84, 2); r(Z, 70, 22, 84, 1); for (let i = 0; i < 17; i++) r(i > 2 && i < 13 ? '#b8ad98' : '#efe8d8', 70 + i * 2.5, 21 - i, 84 - i * 5, 1.2); for (let i = 0; i < 17; i++) { r('#fffaf0', 68 + i * 2.5, 21 - i, 5, 1.5); r('#fffaf0', 151 - i * 2.5, 21 - i, 5, 1.5); }
     for (const a of [73, 84, 133, 144]) { r('#fffaf0', a, 38, 7, 50); r('#cfc5b0', a + 5, 38, 2, 50); r('#efe8d8', a - 1, 36, 9, 2); r('#efe8d8', a - 1, 86, 9, 2); }
     r(Z, 111, -14, 2, 18); r(Z, 98, -11, 28, 2); for (const a of [98, 124]) { r(Z, a, -9, 1, 6); r(Z, a - 5, -3, 12, 1); r(ZLOTO, a - 4, -2, 10, 2); } r(Z, 109, -16, 6, 2); r('#7a2436', 92, 42, 40, 9); r(Z, 92, 42, 40, 1); r(Z, 92, 50, 40, 1); for (let i = 0; i < 7; i++) r('#f0dca0', 97 + i * 4.5, 45, 3, 3);
-  } else {
-    r('#6f6872', 0, 90, 224, 6); r('#c9a48f', 8, 34, 208, 56); r('#dbb9a5', 8, 34, 208, 3); r('#3f4a66', 4, 24, 216, 11); r('#55638a', 4, 24, 216, 2); r('#a9826f', 8, 85, 208, 5);
-    for (const a of [0, 60, 144, 204]) { r('#b98f7b', a, 14, 20, 76); r('#d3ae9a', a + 2, 14, 5, 76); for (let i = 0; i < 12; i++) r('#3f4a66', a - 2 + i, 13 - i * 2, 24 - i * 2, 2); r(Z, a + 9, -14, 2, 5); r('#ffe08a', a + 7, 30, 6, 9); r('#ffe08a', a + 7, 58, 6, 9); }
-    for (const a of [24, 40, 168, 184]) { r('#39324a', a + 2, 44, 9, 15); r('#ffe08a', a + 3, 45, 3, 13); r('#ffe08a', a + 7, 45, 3, 13); r('#39324a', a + 2, 66, 9, 14); r('#8fb0c2', a + 3, 67, 7, 12); }
-    r('#dbb9a5', 84, 20, 56, 70); r(Z, 84, 19, 56, 2); for (let i = 0; i < 9; i++) r('#3f4a66', 84 + i * 3, 18 - i, 56 - i * 6, 1);
-    for (const a of [86, 128]) { r('#9e2338', a, 34, 10, 34); r(Z, a, 34, 10, 1); r('#e0b44c', a + 5, 35, 5, 33); }
   }
   r('#2c1a10', 94, 62, 36, 34); r('#5a3a24', 96, 64, 32, 32); r('#2c1a10', 111, 64, 2, 32); for (const a of [98, 115]) { r('#8d5a33', a, 67, 11, 11); r('#8d5a33', a, 81, 11, 12); } r(Z, 108, 80, 2, 2); r(Z, 114, 80, 2, 2);
-  if (['senat', 'palac'].includes(k) && herby.korona?.width) c.drawImage(herby.korona, x + 152, y + (k === 'senat' ? 56 : 33), 33, 34);
+  if (k === 'senat' && herby.korona?.width) c.drawImage(herby.korona, x + 152, y + 56, 33, 34);
 }
 
 // Przygotowuje pokój: tło na jednym płótnie i lista przedmiotów do sortowania z postaciami.
 const gotowe = {};
 export function scena(n) {
   if (gotowe[n]) return gotowe[n];
-  const p = POKOJE[n], tlo = plotno(p.w * P, p.h * P), c = tlo.getContext('2d'), rzeczy = [], NISKIE = new Set(['sciana', 'okno', 'obraz', 'tablica', 'mapa', 'kominek', 'drzwi', 'fasada', 'witraz', 'ekran']);
+  const p = POKOJE[n], tlo = plotno(p.w * P, p.h * P), c = tlo.getContext('2d'), rzeczy = [], telebimy = [], NISKIE = new Set(['sciana', 'okno', 'obraz', 'tablica', 'mapa', 'kominek', 'drzwi', 'fasada', 'witraz', 'ekran', ...NA_SCIANIE]), tablice = [];
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) podloga(rysikP(c, x * P, y * P), p.podloga[y * p.w + x], x, y, p);
   if (p.godlo && herby.korona?.width) { const [x, y] = p.godlo.map(v => Math.round(v * P)); c.fillStyle = '#c9a24a'; c.beginPath(); c.arc(x, y, 38, 0, 7); c.fill(); c.fillStyle = '#7d1c2e'; c.beginPath(); c.arc(x, y, 36, 0, 7); c.fill(); c.drawImage(herby.korona, x - 21, y - 22); }
   // Kolorowe światło witraży na posadzce katedry.
@@ -488,11 +507,26 @@ export function scena(n) {
   const widziane = new Set();
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
     const o = obiekt(p, x, y); if (!o) continue;
-    const s = { x, y, lewy: obiekt(p, x - 1, y)?.o !== o.o, gora: obiekt(p, x, y - 1)?.o !== o.o, dol: obiekt(p, x, y + 1)?.o !== o.o, pierwszy: !widziane.has(o.o), nr: 0 }; while (obiekt(p, x - 1 - s.nr, y)?.o === o.o) s.nr++;
+    const s = { x, y, lewy: obiekt(p, x - 1, y)?.o !== o.o, prawy: obiekt(p, x + 1, y)?.o !== o.o, gora: obiekt(p, x, y - 1)?.o !== o.o, dol: obiekt(p, x, y + 1)?.o !== o.o, pierwszy: !widziane.has(o.o), nr: 0 }; while (obiekt(p, x - 1 - s.nr, y)?.o === o.o) s.nr++;
     if (o.o === 'fasada') { if (!widziane.has(o.k)) { widziane.add(o.k); fasada(c, o.k, x * P, y * P); } continue; }
-    widziane.add(o.o);
+    if (o.o === 'npc') continue;
+    if (o.o === 'telebim') {
+      // Obraz dorysowuje tv.js. W sali telebim wisi na ścianie, na placu stoi na nogach.
+      if (y === 1) przedmiot(rysikP(c, x * P, y * P), 'sciana', 0, n, c, 0, 0, s); if (!s.lewy) continue; let w = 1; while (obiekt(p, x + w, y)?.o === 'telebim') w++; const sz = w * P, wys = Math.round((sz - 6) * 9 / 16), a = x * P, b = y === 1 ? 2 : (y + 1) * P - 14 - wys, q = plotno(sz, wys + 6 + (y === 1 ? 0 : 14)), h = q.getContext('2d');
+      const k = (kk, i, j, sw, sh) => { h.fillStyle = kk; h.fillRect(i, j, sw, sh); }; if (y !== 1) for (const i of [sz * .2, sz * .8 - 8]) { k('#1d1720', i - 1, wys, 10, 20); k('#5c6880', i, wys, 8, 18); k('#3a4456', i + 5, wys, 3, 18); } k('#1d1720', 0, 0, sz, wys + 6); k('#d8ac4a', 1, 1, sz - 2, 1); k('#0c0f16', 3, 3, sz - 6, wys);
+      if (y !== 1) { c.fillStyle = 'rgba(20,10,25,.25)'; c.fillRect(a + 8, (y + 1) * P - 5, sz - 16, 6); } telebimy.push([a + 3, b + 3, sz - 6, wys]); rzeczy.push({ c: q, x: a, y: b, z: y === 1 ? 0 : (y + 1) * P, ekran: telebimy.length - 1 }); continue;
+    }
+    widziane.add(o.o); if ((o.o === 'logo' || o.o === 'szyld') && s.lewy) tablice.push([o.o, x, y]);
     if (NISKIE.has(o.o)) { przedmiot(rysikP(c, x * P, y * P), o.o, o.k, n, c, 0, 0, s); continue; }
     if (o.o === 'straz') { const g = postac(straznik(o.k.slice(0, -1), x, y), +o.k.slice(-1), 0), sx = x * P + (P - SZ) / 2; c.fillStyle = 'rgba(20,10,25,.28)'; c.fillRect(sx + 8, (y + 1) * P - 4, 18, 3); rzeczy.push({ c: g, x: sx, y: (y + 1) * P - WY - 2, z: (y + 1) * P }); continue; }
+    if (o.o === 'muzyk') {
+      const q = plotno(SZ, WY), h = q.getContext('2d'), sx = x * P + (P - SZ) / 2; h.drawImage(postac({ g: ['czlowiek', 'sowa', 'zaba', 'elf', 'kot'][o.k], s: ['#e8b98f', '#b08a5e', '#6fae5a', '#f0c8a4', '#4a4650'][o.k], w: ['#4a3020', '#f0e4cc', '#e6efb0', '#d8b04a', '#f6f2ea'][o.k], st: 'garnitur', u: '#2a2434', d: '#c02a3e' }, o.k === 4 ? 1 : 0, 0), 0, 0); instrument(h, o.k);
+      c.fillStyle = 'rgba(20,10,25,.28)'; c.fillRect(sx + 8, (y + 1) * P - 4, 18, 3); rzeczy.push({ c: q, x: sx, y: (y + 1) * P - WY - 2, z: (y + 1) * P }); continue;
+    }
+    if (DUZE[o.o]) {
+      if (!s.lewy || !s.gora) continue; const { w, h, gora, maluj } = DUZE[o.o], q = plotno(w * P + 24, h * P + gora + 14), k = q.getContext('2d'); k.translate(12, gora);
+      maluj((kk, a, b, sz = 1, wy = 1) => { k.fillStyle = kk; k.fillRect(a, b, sz, wy); }, k); rzeczy.push({ c: q, x: x * P - 12, y: y * P - gora, z: (y + h) * P }); continue;
+    }
     if (o.o === 'limuzyna' || o.o === 'radiowoz') {
       if (!s.lewy) continue; const dl = o.o === 'limuzyna' ? 120 : 72, q = plotno(dl, 42), g = q.getContext('2d'); if (o.k === 1) { g.translate(dl, 0); g.scale(-1, 1); }
       (o.o === 'limuzyna' ? limuzyna : radiowoz)(rysik(g, o.o === 'limuzyna' ? 1 : 0, 5), o.k === 1); rzeczy.push({ c: q, x: x * P, y: (y + 1) * P - 42, z: (y + 1) * P }); continue;
@@ -516,8 +550,14 @@ export function scena(n) {
   }
   for (const [h, x, y] of p.herby) if (herby[h]?.width) c.drawImage(herby[h], x * P - 21, y * P + 3, 42, 44);
   if (n === 'senat') ['swinka', 'sowa', 'sum', 'binturong', 'zaba', 'kirin', 'kwiatosmok'].forEach((h, i) => { const x = [3.4, 9.5, 14.2, 16.2, 21.8, 23.8, 28.5][i] * P + 5 * P; if (herby[h]?.width) c.drawImage(herby[h], x, 4, 24, 33); });
+  // Loga na ścianach: prawdziwe logo Soplicowa i szyld Gospody.
+  for (const [o, x, y] of tablice) {
+    let w = 1; while (obiekt(p, x + w, y)?.o === o) w++; const a = x * P + 3, b = (y - 1) * P + 3, sz = w * P - 6;
+    if (o === 'logo') { c.fillStyle = '#212121'; c.fillRect(a, b, sz, 26); c.fillStyle = '#a2cd12'; c.fillRect(a, b + 26, sz, 1); const h = herby.soplicowo, q = 23 / (h?.height || 1); if (h?.width) c.drawImage(h, Math.round(a + (sz - h.width * q) / 2), b + 1, Math.round(h.width * q), 23); }
+    else { gmach(() => {}, 'gospoda', herby, () => {}, (kk, i, j, w2, h2) => { c.fillStyle = kk; c.fillRect(Math.round(a + (sz - 176) / 2 + i - 128), b + j + 26, w2, h2); }); }
+  }
   rzeczy.sort((a, b) => a.z - b.z);
-  return gotowe[n] = { p, tlo, rzeczy };
+  return gotowe[n] = { p, tlo, rzeczy, telebimy };
 }
 
 // Patrole krążą po stałych trasach według zegara, więc wszyscy widzą je w tym samym miejscu. Nikogo nie zatrzymują.
@@ -526,6 +566,7 @@ export function patrole(n) {
   return (POKOJE[n].patrole || []).flatMap(({ trasa, miejsca, kto }) => {
     const odc = trasa.map(([x, y], i) => { const [a, b] = trasa[(i + 1) % trasa.length]; return [x, y, Math.sign(a - x), Math.sign(b - y), Math.abs(a - x) + Math.abs(b - y)]; }), dlugosc = odc.reduce((s, o) => s + o[4], 0);
     return miejsca.map(m => { let d = (teraz + m * dlugosc) % dlugosc; const krok = Math.floor(d * 2) % 2; let i = 0; while (d >= odc[i][4]) d -= odc[i++][4]; const [x, y, a, b] = odc[i];
+      if (kto === 'smok') return { duzy: smok(a ? (a < 0 ? 1 : 2) : b < 0 ? 3 : 0, Math.floor(teraz * 1.2) % 2, !!a && teraz % 38 < 2.2), smok: SMOK, x: (x + a * d) * P, y: (y + b * d) * P, z: (y + b * d + 1) * P };
       return { obraz: postac(kto === 'swiatynna' ? PALADYN : ZOLNIERZ, a ? (a < 0 ? 1 : 2) : b < 0 ? 3 : 0, 1 + krok), krok, x: (x + a * d) * P, y: (y + b * d) * P, z: (y + b * d + 1) * P }; });
   });
 }
@@ -538,4 +579,42 @@ export function gest(c, g, x, y, z) {
   if (g === 'usmiech' || g === 'zlosc') { r(g === 'zlosc' ? '#e0685f' : '#f3c94c', -4, -13, 8, 10); r(g === 'zlosc' ? '#e0685f' : '#f3c94c', -5, -12, 10, 8); r(C, -3, -10, 1, 2); r(C, 2, -10, 1, 2); if (g === 'zlosc') { r(C, -4, -11, 2, 1); r(C, 2, -11, 2, 1); r(C, -2, -6, 4, 1); r(C, -3, -5, 1, 1); r(C, 2, -5, 1, 1); } else { r(C, -3, -7, 1, 1); r(C, 2, -7, 1, 1); r(C, -2, -6, 4, 1); } }
   if (g === 'pytanie') { r('#34486a', -2, -13, 4, 2); r('#34486a', 1, -12, 2, 3); r('#34486a', -1, -9, 2, 2); r('#34486a', -1, -5, 2, 2); }
   if (g === 'uklon') { r('#7a2436', -5, -8, 7, 3); r(S, 2, -9, 3, 4); r('#4a3020', -5, -5, 2, 3); r('#d8ac4a', 3, -4, 1, 2); }
+}
+
+// --- Dzień i noc ----------------------------------------------------------------
+// Pięć minut dnia i pięć minut nocy, według zegara, więc u wszystkich tak samo. Wynik: 0 dzień, 1 noc.
+export function noc() { const t = Date.now() / 1000 % 600; return t < 10 ? .5 - t / 20 : t < 290 ? 0 : t < 310 ? (t - 290) / 20 : t < 590 ? 1 : 1 - (t - 590) / 20; }
+const maski = {}, M = 8; // Maska światła ma 8 punktów na pole, żeby zachować pikselowy wygląd.
+function maska(n) {
+  if (maski[n]) return maski[n];
+  // W budynkach palą się światła, więc nocą ciemno jest tylko za oknami.
+  const p = POKOJE[n], dwor = n === 'plac' || p.dwor; if (!dwor) { const okna = []; for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (obiekt(p, x, y)?.o === 'okno') okna.push([x, y]); return maski[n] = { okna, dwor }; }
+  const ciemno = plotno(p.w * M, p.h * M), cieplo = plotno(p.w * M, p.h * M), a = ciemno.getContext('2d'), b = cieplo.getContext('2d'), okna = [];
+  a.fillStyle = 'rgba(12,16,52,.68)'; a.fillRect(0, 0, ciemno.width, ciemno.height); a.globalCompositeOperation = 'destination-out';
+  const swiatlo = (x, y, r, moc = 1, kol = '255,190,90') => { for (const [g, c, m] of [[a, '0,0,0', moc], [b, kol, moc * .2]]) { const q = g.createRadialGradient(x * M, y * M, 0, x * M, y * M, r * M); q.addColorStop(0, `rgba(${c},${m})`); q.addColorStop(.45, `rgba(${c},${m * .55})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect((x - r) * M, (y - r) * M, 2 * r * M, 2 * r * M); } };
+  const S = { latarnia: [-.7, 3.6], plomien: [-.5, 4.5, 1, '255,150,60'] };
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    const o = obiekt(p, x, y); if (!o) continue; if (o.o === 'okno') okna.push([x, y]);
+    if (S[o.o]) { const [dy, r, moc, kol] = S[o.o]; swiatlo(x + .5, y + .5 + dy, r, moc, kol); }
+    if (o.o === 'fasada' && obiekt(p, x, y + 1)?.o !== 'fasada' && x % 3 === 0) { swiatlo(x + .5, y - .8, 2.6, .55); swiatlo(x + .5, y - 2.8, 2.2, .45); }
+    if (o.k === 'gospoda' && obiekt(p, x - 1, y)?.o !== 'fasada' && obiekt(p, x, y - 1)?.o !== 'fasada') for (const i of [7.2, 9, 10.8]) swiatlo(x + i, y - .3, 2.6, .8);
+    if (o.o === 'telebim') swiatlo(x + .5, y - 1.6, 3.4, .8, '0,0,0');
+    if (o.o === 'drzwi' && dwor) swiatlo(x + .5, y + .6, 2.6, .8);
+  }
+  return maski[n] = { ciemno, cieplo, okna, dwor };
+}
+export function rysujNoc(c, n) {
+  const q = noc(); if (!q) return; const p = POKOJE[n], { ciemno, cieplo, okna, dwor } = maska(n), t = Date.now() / 1000;
+  c.save(); c.globalAlpha = q; for (const [x, y] of okna) { const r = rysikP(c, x * P, y * P); r('rgba(14,20,58,.82)', 3, -13, 10, 16); for (let i = 0; i < 3; i++) r('#f6f2d8', 4 + Math.floor(los(x, y, i) * 8), -12 + Math.floor(los(y, x, i) * 12), 1, 1); }
+  if (!dwor) return c.restore();
+  c.drawImage(ciemno, 0, 0, p.w * P, p.h * P); c.globalCompositeOperation = 'lighter'; c.drawImage(cieplo, 0, 0, p.w * P, p.h * P); c.globalCompositeOperation = 'source-over';
+  // Świetliki w ogrodach.
+  if (p.dwor) for (let i = 0; i < 26; i++) { const b = Math.sin(t * 1.4 + i * 2.1); if (b < 0) continue; c.globalAlpha = q * b; c.fillStyle = '#e8ff8a'; c.fillRect((los(i, 3) * 42 + 2 + Math.sin(t * .3 + i) * 1.4) * P, (los(i, 7) * 29 + 2 + Math.cos(t * .37 + i * 1.3) * 1.1) * P, 2, 2); }
+  c.restore();
+}
+// Nuty unoszące się nad muzykami.
+const muzycy = {};
+export function rysujNuty(c, n) {
+  const p = POKOJE[n], l = muzycy[n] ||= Array.from({ length: p.w * p.h }, (_, i) => [i % p.w, Math.floor(i / p.w)]).filter(([x, y]) => obiekt(p, x, y)?.o === 'muzyk'), t = Date.now() / 1000;
+  c.save(); for (const [i, [x, y]] of l.entries()) for (const f of [0, .5]) { const d = (t / 2.6 + i * .37 + f) % 1, a = Math.round((x + .5) * P + Math.sin(d * 6 + i) * 5 + (f ? 7 : -9)), b = Math.round(y * P - 12 - d * 22); c.globalAlpha = Math.min(1, (1 - d) * 1.6, d * 6); for (const [k, o] of [['#1d1720', 1], ['#f0cf85', 0]]) { c.fillStyle = k; c.fillRect(a - o, b + 5 - o, 4 + 2 * o, 3 + 2 * o); c.fillRect(a + 3 - o, b - 2 - o, 1 + 2 * o, 8 + 2 * o); c.fillRect(a + 4 - o, b - 2 - o, 3 + 2 * o, 2 + 2 * o); } } c.restore();
 }

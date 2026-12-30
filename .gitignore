@@ -3,3 +3,8 @@
 node_modules/
 # Arkusz roboczy zostaje tylko na komputerze (metadane Excela).
 *.xlsx
+
+# Nagrania wstawione przez administratora nie trafiają do publicznego repozytorium (prawa autorskie).
+public/muzyka/*
+!public/muzyka/CZYTAJ.txt
+gospoda_dinozaur_pimpus.jpg

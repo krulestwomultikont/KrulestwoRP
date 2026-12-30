@@ -1,0 +1,6 @@
+Tu wstaw własne nagrania. Gdy pliku nie ma, muzycy grają melodie wbudowane w symulator.
+
+balowa.mp3   - sala balowa
+gospoda.mp3  - Gospoda Dinozaur Pimpuś
+
+Można też użyć rozszerzeń .ogg, .m4a albo .wav. Po wstawieniu odśwież stronę.

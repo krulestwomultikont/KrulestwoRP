@@ -14,6 +14,8 @@ X.s({ t: 'admin', a: 'zapisz', imie: 'Włamywacz' }); X.s({ t: 'wejdz', haslo: '
 A.s({ t: 'wejdz', haslo: H }); ok((await A.czekaj(x => x.t === 'pokoj')).admin, 'wejście administratora');
 // Pozostałości po przerwanym teście.
 for (const p of (await A.czekaj(x => x.t === 'lista')).postacie.filter(p => /^Test\w+ (Marszalek|Senator)$/.test(p.imie))) A.s({ t: 'admin', a: 'usun', id: p.id });
+// Obrady ciągłe na czas testu są wyłączone.
+await sl(300); A.s({ t: 'admin', a: 'scena', id: null }); await sl(300); A.s({ t: 'admin', a: 'pokoj', pokoj: 'plac' }); await sl(200);
 if (A.ost('pokoj').sesja.otwarta) { A.s({ t: 'prowadz', a: 'koniec' }); A.s({ t: 'prowadz', a: 'zamknij' }); }
 await sl(200);
 G.s({ t: 'wejdz', imie: tag + ' Gosc', wyglad: { n: 'korona' } }); const g = await G.czekaj(x => x.t === 'pokoj'), gp = g.postacie.find(p => p.id === g.ja);

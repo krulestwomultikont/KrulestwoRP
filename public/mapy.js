@@ -1,9 +1,11 @@
 // Mapy pomieszczeń. Z tego pliku korzysta i serwer (kolizje, przejścia), i przeglądarka (rysowanie).
 // Kierunki: 0 dół, 1 lewo, 2 prawo, 3 góra.
+import { NPC } from './npc.js';
 export const RUCH = [[0, 1], [-1, 0], [1, 0], [0, -1]];
 
 // Przedmioty, przez które nie da się przejść.
-const LITE = new Set(['sciana', 'okno', 'kolumna', 'drzewo', 'krzak', 'fontanna', 'latarnia', 'stol', 'biurko', 'regal', 'mownica', 'prezydium', 'tablica', 'globus', 'kwiat', 'fasada', 'godlo', 'choragiew', 'obraz', 'swiecznik', 'mapa', 'bufet', 'kominek', 'pomnik', 'balustrada', 'pulpit', 'witraz', 'kostur', 'oltarz', 'znicze', 'barierka', 'temida', 'plomien', 'chrzcielnica', 'konsola', 'ekran', 'stolmapa', 'makieta', 'szafa', 'straz', 'limuzyna', 'radiowoz', 'loze', 'nocna', 'garderoba', 'drabina', 'zastawa']);
+const LITE = new Set(['sciana', 'okno', 'kolumna', 'drzewo', 'krzak', 'fontanna', 'latarnia', 'stol', 'biurko', 'regal', 'mownica', 'prezydium', 'tablica', 'globus', 'kwiat', 'fasada', 'godlo', 'choragiew', 'obraz', 'swiecznik', 'mapa', 'bufet', 'kominek', 'pomnik', 'balustrada', 'pulpit', 'witraz', 'kostur', 'oltarz', 'znicze', 'barierka', 'temida', 'plomien', 'chrzcielnica', 'konsola', 'ekran', 'stolmapa', 'makieta', 'szafa', 'straz', 'limuzyna', 'radiowoz', 'loze', 'nocna', 'garderoba', 'drabina', 'zastawa',
+  'npc', 'zywoplot', 'topiary', 'woda', 'kwietnik', 'altana', 'dino', 'fortepian', 'muzyk', 'beczka', 'lustro', 'greenscreen', 'plakat', 'onair', 'logo', 'szyld', 'kamera', 'reflektor', 'stoltv', 'stolradio', 'telebim']);
 
 function pokoj(nazwa, opis, w, h, podloga) {
   const p = { nazwa, opis, w, h, podloga: new Array(w * h).fill(podloga), obiekty: new Array(w * h).fill(null), przejscia: {}, start: [w >> 1, h - 3], herby: [] };
@@ -18,42 +20,52 @@ function pokoj(nazwa, opis, w, h, podloga) {
 export const POKOJE = {};
 
 // --- Plac Krulewski ---------------------------------------------------------
+// Plac powiększono razem z Pałacem. Miejsca ze starego planu (74 × 46) przelicza ta funkcja; używa jej też serwer dla zapisanych postaci.
+export const staryPlac = (x, y) => [y > 28 || (x > 26 && x <= 46) ? x + 9 : x <= 26 ? x : x + 18, y + 3];
 {
-  // Od lewej: katedra, Senat, Pałac, Wysoki Trybunał Koronny.
-  const p = POKOJE.plac = pokoj('Plac Krulewski', 'Tarkwinogród, serce stolicy Korony', 74, 46, 'trawa');
-  p.pod(3, 11, 68, 3, 'bruk').pod(35, 11, 4, 17, 'bruk').pod(31, 13, 12, 9, 'bruk').pod(3, 22, 68, 2, 'bruk');
-  for (const x of [14, 35, 56]) p.pod(x, 8, 4, 4, 'bruk');
-  // Pałac pośrodku, na lewo od niego Katedra, na prawo Senat. Przed nimi place ze zniczem i gryfem.
-  p.pod(11, 13, 10, 9, 'bruk').pod(53, 13, 10, 9, 'bruk');
-  for (const [x, k] of [[9, 'katedra'], [30, 'palac'], [51, 'senat']]) p.rzad(x, 3, 14, 6, 'fasada', k);
-  p.drzwi(15, 8, 'katedra', 14, 31, 3, 'Katedra Światła Ignistrigona').drzwi(16, 8, 'katedra', 16, 31, 3);
-  p.drzwi(36, 8, 'hol', 13, 13, 3, 'Pałac Krula Multikont').drzwi(37, 8, 'hol', 14, 13, 3).drzwi(57, 8, 'kuluary', 12, 11, 3, 'Senat Koronny').drzwi(58, 8, 'kuluary', 13, 11, 3);
-  p.rzad(35, 16, 4, 3, 'fontanna').ob(16, 17, 'plomien').ob(57, 17, 'pomnik');
-  for (const x of [1, 72]) for (let y = 5; y < 27; y += 3) if (y !== 11 && y !== 23) p.ob(x, y, 'drzewo');
-  for (const [x, y] of [[23, 16], [27, 18], [23, 20], [28, 25], [47, 16], [51, 18], [45, 19], [48, 25], [24, 26], [52, 26], [5, 6], [26, 6], [47, 6], [68, 6], [7, 16], [4, 18], [8, 20], [66, 16], [69, 18], [65, 20], [8, 26], [16, 26], [58, 26], [66, 26]]) p.ob(x, y, 'drzewo');
-  for (const [x, y] of [[30, 12], [43, 12], [30, 21], [43, 21], [34, 25], [39, 25], [13, 10], [18, 10], [34, 10], [39, 10], [55, 10], [60, 10], [10, 21], [21, 21], [52, 21], [63, 21]]) p.ob(x, y, 'latarnia');
-  for (const [x, y] of [[11, 10], [12, 10], [19, 10], [20, 10], [32, 10], [33, 10], [40, 10], [41, 10], [53, 10], [54, 10], [61, 10], [62, 10], [26, 21], [47, 21], [5, 21], [68, 21]]) p.ob(x, y, 'krzak');
-  for (const [x, y] of [[32, 14], [41, 14], [32, 20], [41, 20], [12, 15], [20, 15], [12, 19], [20, 19], [54, 15], [62, 15], [54, 19], [62, 19]]) p.ob(x, y, 'lawka', [12, 32, 54].includes(x) ? 2 : 1);
-  // Droga na południe, do dzielnicy urzędów: Trybunał, Kancelaria, Sztab z ministerstwami i służby.
-  p.pod(35, 28, 4, 18, 'bruk').pod(3, 39, 68, 3, 'bruk');
-  for (const [x, k] of [[3, 'trybunal'], [20, 'kancelaria'], [40, 'armia'], [57, 'sluzby']]) p.rzad(x, 31, 14, 6, 'fasada', k).pod(x + 5, 36, 4, 3, 'bruk');
-  p.drzwi(9, 36, 'trybunal', 16, 25, 3, 'Wysoki Trybunał Koronny').drzwi(10, 36, 'trybunal', 18, 25, 3);
-  p.drzwi(26, 36, 'kancelaria', 13, 13, 3, 'Kancelaria Premiera Korony').drzwi(27, 36, 'kancelaria', 14, 13, 3);
-  p.drzwi(46, 36, 'armia', 21, 13, 3, 'Sztab Generalny i ministerstwa wojskowe').drzwi(47, 36, 'armia', 22, 13, 3);
-  p.drzwi(63, 36, 'sluzby', 13, 12, 3, 'BBK i KOW').drzwi(64, 36, 'sluzby', 14, 12, 3);
-  p.ob(18, 37, 'temida');
-  for (const x of [1, 72]) for (const y of [29, 32, 35, 38, 42, 45]) p.ob(x, y, 'drzewo');
-  for (const [x, y] of [[17, 30], [17, 34], [55, 30], [55, 34], [4, 45], [12, 44], [20, 45], [28, 44], [45, 44], [53, 45], [61, 44], [68, 45]]) p.ob(x, y, 'drzewo');
-  for (const [x, y] of [[34, 30], [39, 30], [34, 35], [39, 35], [24, 38], [29, 38], [44, 38], [49, 38], [61, 38], [66, 38], [7, 38], [12, 38], [34, 43], [39, 43]]) p.ob(x, y, 'latarnia');
-  for (const [x, y] of [[21, 38], [22, 38], [31, 38], [32, 38], [41, 38], [42, 38], [51, 38], [52, 38], [58, 38], [59, 38], [68, 38], [69, 38], [4, 38], [5, 38], [14, 38], [15, 38]]) p.ob(x, y, 'krzak');
-  p.start = [36, 23];
+  // Od lewej: Katedra, Pałac Krula, Senat. Niżej dzielnica urzędów, a na południu Gospoda i Soplicowo Media Company.
+  const p = POKOJE.plac = pokoj('Plac Krulewski', 'Tarkwinogród, serce stolicy Korony', 92, 66, 'trawa'), st = (l, o, k = 0) => { for (const [x, y] of l) p.ob(...staryPlac(x, y), o, k); };
+  p.pod(3, 14, 86, 3, 'bruk').pod(44, 14, 4, 52, 'bruk').pod(35, 16, 22, 9, 'bruk').pod(3, 25, 86, 2, 'bruk').pod(3, 42, 86, 3, 'bruk').pod(3, 58, 86, 3, 'bruk');
+  for (const x of [14, 44, 74]) p.pod(x, 11, 4, 4, 'bruk');
+  p.pod(11, 16, 10, 9, 'bruk').pod(71, 16, 10, 9, 'bruk').pod(42, 12, 8, 3, 'bruk');
+  p.rzad(9, 6, 14, 6, 'fasada', 'katedra').rzad(32, 3, 28, 9, 'fasada', 'palac').rzad(69, 6, 14, 6, 'fasada', 'senat');
+  p.drzwi(15, 11, 'katedra', 14, 31, 3, 'Katedra Światła Ignistrigona').drzwi(16, 11, 'katedra', 16, 31, 3);
+  p.drzwi(45, 11, 'hol', 13, 13, 3, 'Pałac Krula Multikont').drzwi(46, 11, 'hol', 14, 13, 3).drzwi(75, 11, 'kuluary', 12, 11, 3, 'Senat Koronny').drzwi(76, 11, 'kuluary', 13, 11, 3);
+  p.rzad(44, 19, 4, 3, 'fontanna').ob(16, 20, 'plomien').ob(75, 20, 'pomnik');
+  for (const x of [1, 90]) for (let y = 2; y < 64; y += 3) if (![14, 26, 44, 59].includes(y)) p.ob(x, y, 'drzewo');
+  for (const [x, y] of [[23, 19], [28, 21], [24, 23], [62, 19], [66, 21], [61, 23], [63, 29], [5, 9], [26, 9], [29, 6], [62, 6], [65, 9], [86, 9], [7, 19], [4, 21], [8, 23], [84, 19], [87, 21], [83, 23], [8, 29], [16, 29], [27, 29], [36, 29], [76, 29], [84, 29], [26, 4], [65, 4], [6, 34], [86, 34], [6, 38], [87, 38]]) p.ob(x, y, 'drzewo');
+  for (const [x, y] of [[34, 15], [57, 15], [34, 24], [57, 24], [43, 28], [48, 28], [13, 13], [18, 13], [42, 13], [49, 13], [73, 13], [78, 13], [10, 24], [21, 24], [70, 24], [81, 24]]) p.ob(x, y, 'latarnia');
+  for (const [x, y] of [[11, 13], [12, 13], [19, 13], [20, 13], [71, 13], [72, 13], [79, 13], [80, 13], [26, 24], [65, 24], [5, 24], [86, 24]]) p.ob(x, y, 'krzak');
+  // Przed Pałacem rabaty i strzyżone drzewka.
+  for (const x of [33, 52]) p.rzad(x, 13, 7, 1, 'kwietnik', x === 33 ? 0 : 1); for (const x of [32, 40, 51, 59]) p.ob(x, 13, 'topiary', 1); for (const [x, y] of [[36, 17], [55, 17], [36, 23], [55, 23]]) p.ob(x, y, 'topiary');
+  for (const [x, y] of [[39, 18], [52, 18], [39, 22], [52, 22], [12, 18], [20, 18], [12, 22], [20, 22], [72, 18], [80, 18], [72, 22], [80, 22]]) p.ob(x, y, 'lawka', [12, 39, 72].includes(x) ? 2 : 1);
+  // Dzielnica urzędów.
+  for (const [x, k] of [[12, 'trybunal'], [29, 'kancelaria'], [49, 'armia'], [66, 'sluzby']]) p.rzad(x, 34, 14, 6, 'fasada', k).pod(x + 5, 39, 4, 3, 'bruk');
+  p.drzwi(18, 39, 'trybunal', 16, 25, 3, 'Wysoki Trybunał Koronny').drzwi(19, 39, 'trybunal', 18, 25, 3);
+  p.drzwi(35, 39, 'kancelaria', 13, 13, 3, 'Kancelaria Premiera Korony').drzwi(36, 39, 'kancelaria', 14, 13, 3);
+  p.drzwi(55, 39, 'armia', 21, 13, 3, 'Sztab Generalny i ministerstwa wojskowe').drzwi(56, 39, 'armia', 22, 13, 3);
+  p.drzwi(72, 39, 'sluzby', 13, 12, 3, 'BBK i KOW').drzwi(73, 39, 'sluzby', 14, 12, 3);
+  p.ob(27, 40, 'temida');
+  st([[17, 30], [17, 34], [55, 30], [55, 34]], 'drzewo'); st([[34, 30], [39, 30], [34, 35], [39, 35], [24, 38], [29, 38], [44, 38], [49, 38], [61, 38], [66, 38], [7, 38], [12, 38], [34, 43], [39, 43]], 'latarnia');
+  st([[21, 38], [22, 38], [31, 38], [32, 38], [41, 38], [42, 38], [51, 38], [52, 38], [58, 38], [59, 38], [68, 38], [69, 38], [4, 38], [5, 38], [14, 38], [15, 38]], 'krzak');
+  // Południe: Gospoda Dinozaur Pimpuś i Soplicowo Media Company.
+  p.rzad(24, 50, 18, 6, 'fasada', 'gospoda').drzwi(28, 55, 'gospoda', 12, 16, 3, 'Gospoda Dinozaur Pimpuś').drzwi(29, 55, 'gospoda', 13, 16, 3).pod(27, 55, 4, 3, 'bruk');
+  p.rzad(52, 50, 16, 6, 'fasada', 'soplicowo').drzwi(59, 55, 'soplicowo', 13, 12, 3, 'Soplicowo Media Company').drzwi(60, 55, 'soplicowo', 14, 12, 3).pod(58, 55, 4, 3, 'bruk');
+  p.rzad(37, 56, 4, 2, 'dino');
+  // Telebim TVKorona przy głównej alei.
+  p.rzad(50, 31, 8, 1, 'telebim');
+  for (const x of [32, 34]) p.ob(x, 57, 'stol').ob(x - 1, 57, 'krzeslo', 2); for (const x of [25, 26]) p.ob(x, 57, 'kwietnik', 0);
+  for (const x of [54, 55, 56, 64, 65, 66]) p.ob(x, 57, 'krzak'); for (const [x, y] of [[24, 57], [35, 57], [57, 57], [62, 57], [43, 57], [48, 57], [14, 57], [78, 57], [43, 62], [48, 62]]) p.ob(x, y, 'latarnia');
+  for (const [x, y] of [[6, 48], [12, 47], [19, 48], [8, 53], [15, 53], [20, 55], [72, 47], [79, 48], [86, 47], [73, 53], [81, 53], [87, 54], [7, 63], [16, 64], [25, 63], [34, 64], [40, 63], [52, 64], [61, 63], [70, 64], [79, 63], [86, 63]]) p.ob(x, y, 'drzewo');
+  for (const [x, y] of [[10, 57], [17, 57], [74, 57], [82, 57]]) p.ob(x, y, 'lawka', 0);
+  p.start = [45, 26];
 }
 
 // --- Senat ------------------------------------------------------------------
 {
   const p = POKOJE.kuluary = pokoj('Kuluary Senatu', 'Miejsce rozmów przed obradami', 26, 13, 'parkiet').sciany();
   p.pod(12, 2, 2, 11, 'dywan');
-  p.drzwi(12, 12, 'plac', 57, 9, 0, 'Wyjście na plac').drzwi(13, 12, 'plac', 58, 9, 0).drzwi(12, 1, 'senat', 23, 37, 3, 'Sala obrad').drzwi(13, 1, 'senat', 25, 37, 3);
+  p.drzwi(12, 12, 'plac', 75, 12, 0, 'Wyjście na plac').drzwi(13, 12, 'plac', 76, 12, 0).drzwi(12, 1, 'senat', 23, 37, 3, 'Sala obrad').drzwi(13, 1, 'senat', 25, 37, 3);
   p.drzwi(8, 1, 'senat', 3, 37, 3, 'Balkon dla gości').drzwi(17, 1, 'senat', 45, 37, 3, 'Balkon dla gości');
   p.rzad(3, 3, 4, 1, 'bufet');
   for (const [x, y] of [[4, 7], [20, 4], [20, 8]]) p.ob(x, y, 'stol').ob(x - 1, y, 'krzeslo', 2).ob(x + 1, y, 'krzeslo', 1).ob(x, y + 1, 'krzeslo', 3);
@@ -77,6 +89,8 @@ export const POKOJE = {};
   p.rzad(20, 3, 9, 1, 'krzeslo', 0).ob(s, 3, 'tron', 1).rzad(20, 4, 9, 1, 'prezydium').ob(s, 6, 'mownica');
   // Po bokach ławy Rządu Koronnego i zaproszonych gości.
   for (const x of [8, 33]) p.rzad(x, 4, 8, 1, 'krzeslo', 0).rzad(x, 5, 8, 1, 'stol', 1);
+  // Z lewej loża Krula z tronem, z prawej loża Rządu. Tu siadają goście posiedzenia.
+  p.ob(12, 4, 'tron', 1); p.loza = { krul: [12, 4], rzad: [[35, 4], [38, 4], [33, 4], [40, 4]] }; p.napisy = [[12.5, 2.35, 'Loża Krula'], [37, 2.35, 'Loża Rządu']];
   // Balkony: po dwa rzędy krzeseł zwróconych ku sali.
   p.rzad(5, 2, 1, 36, 'balustrada').rzad(43, 2, 1, 36, 'balustrada', 1);
   for (let y = 4; y < 36; y += 2) for (const x of [2, 4]) p.ob(x, y, 'krzeslo', 2).ob(48 - x, y, 'krzeslo', 1);
@@ -94,10 +108,11 @@ export const POKOJE = {};
 {
   const p = POKOJE.hol = pokoj('Hol pałacowy', 'Pałac Krula Multikont', 28, 15, 'szachownica').sciany();
   p.pod(13, 2, 2, 13, 'dywan').pod(1, 8, 26, 1, 'dywan');
-  p.drzwi(13, 14, 'plac', 36, 9, 0, 'Wyjście na plac').drzwi(14, 14, 'plac', 37, 9, 0).drzwi(13, 1, 'tron', 12, 22, 3, 'Sala tronowa').drzwi(14, 1, 'tron', 12, 22, 3);
+  p.drzwi(13, 14, 'plac', 45, 12, 0, 'Wyjście na plac').drzwi(14, 14, 'plac', 46, 12, 0).drzwi(13, 1, 'tron', 12, 22, 3, 'Sala tronowa').drzwi(14, 1, 'tron', 12, 22, 3);
   p.drzwi(0, 8, 'prywatna', 28, 7, 1, 'Strefa prywatna Krula').drzwi(27, 8, 'biura', 1, 7, 2, 'Część biurowa');
   for (const x of [4, 9, 18, 23]) for (const y of [4, 11]) p.ob(x, y, 'kolumna');
-  for (const x of [3, 6, 21, 24]) p.ob(x, 1, 'okno');
+  p.pod(6, 2, 2, 7, 'dywan').pod(20, 2, 2, 7, 'dywan').drzwi(6, 1, 'ogrody', 22, 31, 3, 'Ogrody pałacowe').drzwi(7, 1, 'ogrody', 23, 31, 3).drzwi(20, 1, 'balowa', 18, 24, 3, 'Sala balowa').drzwi(21, 1, 'balowa', 18, 24, 3);
+  for (const x of [3, 24]) p.ob(x, 1, 'okno');
   for (const x of [9, 18]) p.ob(x, 1, 'obraz', x);
   for (const [x, y] of [[1, 2], [26, 2], [1, 13], [26, 13]]) p.ob(x, y, 'kwiat');
   for (const x of [11, 16]) p.ob(x, 2, 'swiecznik');
@@ -194,7 +209,7 @@ export const POKOJE = {};
   for (const y of [15, 20, 25]) p.ob(1, y, 'znicze').ob(29, y, 'znicze');
   for (const [x, y] of [[13, 3], [17, 3], [13, 13], [17, 13], [1, 3], [29, 3]]) p.ob(x, y, 'swiecznik');
   for (const [x, y] of [[1, 32], [29, 32]]) p.ob(x, y, 'kwiat');
-  for (const [i, x] of [14, 15, 16].entries()) p.drzwi(x, 33, 'plac', i ? 16 : 15, 9, 0, i ? '' : 'Wyjście na plac');
+  for (const [i, x] of [14, 15, 16].entries()) p.drzwi(x, 33, 'plac', i ? 16 : 15, 12, 0, i ? '' : 'Wyjście na plac');
   p.start = [s, 30];
 }
 
@@ -218,7 +233,7 @@ export const POKOJE = {};
   p.ob(5, 1, 'obraz', 1).ob(29, 1, 'obraz', 2);
   for (const x of [1, 33]) p.rzad(x, 13, 1, 1, 'regal').ob(x, 8, 'regal').ob(x, 26, 'kwiat').ob(x, 2, 'kwiat');
   p.herby.push(['korona', 17.5, 0]);
-  for (const [i, x] of [16, 17, 18].entries()) p.drzwi(x, 27, 'plac', i ? 10 : 9, 37, 0, i ? '' : 'Wyjście na plac');
+  for (const [i, x] of [16, 17, 18].entries()) p.drzwi(x, 27, 'plac', i ? 19 : 18, 40, 0, i ? '' : 'Wyjście na plac');
   p.start = [s, 24]; p.mownica = [s, 10];
 }
 
@@ -233,7 +248,7 @@ function gabinet(id, nazwa, opis, hol, hx, napis, styl, w = 15) {
 {
   const p = POKOJE.kancelaria = pokoj('Kancelaria Premiera Korony', 'Hol i recepcja', 28, 15, 'marmur').sciany(); p.styl = 'premier';
   p.pod(13, 2, 2, 13, 'dywan').pod(3, 3, 22, 1, 'dywan');
-  p.drzwi(13, 14, 'plac', 26, 37, 0, 'Wyjście').drzwi(14, 14, 'plac', 27, 37, 0).drzwi(13, 1, 'rzad', 12, 15, 3, 'Sala posiedzeń Rządu').drzwi(14, 1, 'rzad', 12, 15, 3);
+  p.drzwi(13, 14, 'plac', 35, 40, 0, 'Wyjście').drzwi(14, 14, 'plac', 36, 40, 0).drzwi(13, 1, 'rzad', 12, 15, 3, 'Sala posiedzeń Rządu').drzwi(14, 1, 'rzad', 12, 15, 3);
   p.drzwi(3, 1, 'premier', 7, 10, 3, 'Premier Korony').drzwi(8, 1, 'wicepremier', 7, 10, 3, 'Wicepremier').drzwi(21, 1, 'szefkancelarii', 7, 10, 3, 'Szef Kancelarii');
   p.rzad(18, 7, 4, 1, 'stol', 1).ob(19, 6, 'krzeslo', 0).ob(21, 6, 'krzeslo', 0);
   for (const y of [6, 8, 10]) p.ob(3, y, 'kanapa', 2);
@@ -262,7 +277,7 @@ function gabinet(id, nazwa, opis, hol, hx, napis, styl, w = 15) {
 {
   const p = POKOJE.armia = pokoj('Gmach Wielkiej Armii Koronnej', 'Sztab Generalny i ministerstwa wojskowe', 44, 15, 'plyty').sciany(); p.styl = 'wojsko';
   p.pod(21, 2, 2, 13, 'dywan').pod(2, 3, 40, 1, 'dywan').pod(22, 8, 21, 1, 'dywan');
-  p.drzwi(21, 14, 'plac', 46, 37, 0, 'Wyjście').drzwi(22, 14, 'plac', 47, 37, 0).drzwi(21, 1, 'sztab', 13, 16, 3, 'Sztab Generalny').drzwi(22, 1, 'sztab', 13, 16, 3);
+  p.drzwi(21, 14, 'plac', 55, 40, 0, 'Wyjście').drzwi(22, 14, 'plac', 56, 40, 0).drzwi(21, 1, 'sztab', 13, 16, 3, 'Sztab Generalny').drzwi(22, 1, 'sztab', 13, 16, 3);
   const M = [['ladowe', 'Ministerstwo Wojsk Lądowych', 3, 'Wojska Lądowe'], ['armada', 'Ministerstwo Krulewskiej Armady', 9, 'Krulewska Armada'], ['powietrzne', 'Ministerstwo Sił Powietrznych i Obrony Przestrzeni', 15, 'Siły Powietrzne'],
     ['specjalne', 'Ministerstwo Koronnych Wojsk Specjalnych', 28, 'Wojska Specjalne'], ['stabilizacja', 'Ministerstwo Współpracy Wojskowej i Stabilizacji', 34, 'Współpraca Wojskowa'], ['logistyka', 'Ministerstwo Logistyki i Uzbrojenia Korony', 40, 'Logistyka i Uzbrojenie']];
   for (const [id, nazwa, x, napis] of M) {
@@ -294,7 +309,7 @@ function gabinet(id, nazwa, opis, hol, hx, napis, styl, w = 15) {
 {
   const p = POKOJE.sluzby = pokoj('Siedziba BBK i KOW', 'Biuro Bezpieczeństwa Krulestwa i Krulewska Organizacja Wywiadu', 28, 14, 'plyty').sciany(); p.styl = 'sluzby';
   p.pod(3, 3, 22, 1, 'dywan2').pod(13, 3, 2, 11, 'dywan2');
-  p.drzwi(13, 13, 'plac', 63, 37, 0, 'Wyjście').drzwi(14, 13, 'plac', 64, 37, 0).drzwi(4, 1, 'bbk', 7, 10, 3, 'BBK').drzwi(10, 1, 'operacyjna', 11, 12, 3, 'Sala operacyjna').drzwi(17, 1, 'przesluchania', 5, 8, 3, 'Pokój przesłuchań').drzwi(23, 1, 'kow', 7, 10, 3, 'KOW');
+  p.drzwi(13, 13, 'plac', 72, 40, 0, 'Wyjście').drzwi(14, 13, 'plac', 73, 40, 0).drzwi(4, 1, 'bbk', 7, 10, 3, 'BBK').drzwi(10, 1, 'operacyjna', 11, 12, 3, 'Sala operacyjna').drzwi(17, 1, 'przesluchania', 5, 8, 3, 'Pokój przesłuchań').drzwi(23, 1, 'kow', 7, 10, 3, 'KOW');
   // Kontrola wejścia: przejść można tylko środkiem.
   p.rzad(1, 8, 12, 1, 'barierka').rzad(15, 8, 12, 1, 'barierka').ob(11, 6, 'krzeslo', 2).ob(16, 6, 'krzeslo', 1).rzad(20, 6, 3, 1, 'konsola').ob(21, 5, 'krzeslo', 0);
   for (const x of [3, 6]) p.ob(x, 11, 'lawka', 3); for (const x of [13, 14]) p.ob(x, 1, 'ekran'); for (const [x, y] of [[1, 2], [26, 2], [1, 12], [26, 12]]) p.ob(x, y, 'kwiat');
@@ -335,12 +350,81 @@ function gabinet(id, nazwa, opis, hol, hx, napis, styl, w = 15) {
   p.herby.push(['korona', 11.5, 0]); p.drzwi(11, 15, 'biura', 18, 2, 0, 'Korytarz'); p.start = [11, 12];
 }
 
+// --- Sala balowa i ogrody ----------------------------------------------------
+{
+  const p = POKOJE.balowa = pokoj('Sala balowa', 'Pałac Krula Multikont', 37, 27, 'marmur').sciany();
+  p.pod(8, 10, 21, 13, 'taniec').pod(13, 2, 11, 4, 'podest').pod(2, 2, 9, 6, 'podest').pod(17, 6, 3, 4, 'dywan').pod(17, 23, 3, 3, 'dywan');
+  // Trony Krula i Krulowej, po lewej orkiestra, po prawej bufet.
+  p.ob(17, 4, 'tron', 1).ob(19, 4, 'tron', 1).ob(3, 4, 'muzyk', 0).ob(5, 4, 'muzyk', 1).ob(7, 4, 'muzyk', 2).ob(9, 4, 'muzyk', 3).rzad(3, 6, 3, 2, 'fortepian').ob(6, 7, 'muzyk', 4);
+  p.rzad(27, 4, 7, 1, 'bufet').rzad(35, 5, 1, 1, 'kwiat');
+  for (const y of [11, 15, 19]) for (const x of [3, 33]) p.ob(x, y, 'stol').ob(x - 1, y, 'krzeslo', 2).ob(x + 1, y, 'krzeslo', 1);
+  for (const y of [14, 19, 23]) p.ob(6, y, 'kolumna').ob(30, y, 'kolumna');
+  for (const x of [2, 5, 8, 11, 25, 28, 31, 34]) p.ob(x, 1, x % 2 ? 'okno' : 'lustro'); for (const x of [14, 22]) p.ob(x, 2, 'choragiew'); for (const x of [16, 20]) p.ob(x, 2, 'swiecznik');
+  for (const x of [12, 18, 24]) p.ob(x, 9, 'zyrandol'); for (const [x, y] of [[1, 25], [35, 25], [12, 24], [24, 24], [35, 2], [1, 9]]) p.ob(x, y, 'kwiat');
+  p.herby.push(['korona', 18.5, 0]); for (const [i, x] of [17, 18, 19].entries()) p.drzwi(x, 26, 'hol', i ? 21 : 20, 2, 0, i ? '' : 'Hol pałacowy');
+  p.drzwi(0, 21, 'ogrody', 39, 31, 3, 'Ogrody pałacowe'); p.start = [18, 22];
+}
+{
+  const p = POKOJE.ogrody = pokoj('Ogrody pałacowe', 'Za Pałacem Krula Multikont', 46, 34, 'trawa'); p.dwor = true;
+  p.rzad(0, 0, 46, 1, 'zywoplot').rzad(0, 33, 46, 1, 'zywoplot').rzad(0, 0, 1, 34, 'zywoplot').rzad(45, 0, 1, 34, 'zywoplot');
+  p.pod(21, 2, 4, 32, 'bruk').pod(2, 14, 42, 3, 'bruk').pod(17, 10, 12, 11, 'bruk').pod(21, 31, 20, 2, 'bruk').pod(38, 17, 3, 15, 'bruk').pod(16, 2, 14, 4, 'bruk');
+  p.rzad(21, 14, 4, 3, 'fontanna').ob(22, 3, 'pomnik');
+  // Labirynt z żywopłotu z ławką pośrodku.
+  ['#############', '#...#.......#', '#.#.#.#####.#', '#.#...#...#.#', '#.#####.L.#.#', '#.......#.#.#', '#.#######.#.#', '#.#.......#.#', '#.#.#######.#'].forEach((l, j) => [...l].forEach((z, i) => z === '#' ? p.ob(2 + i, 3 + j, 'zywoplot') : z === 'L' && p.ob(2 + i, 3 + j, 'lawka', 0)));
+  // Staw z kaczkami i nenufarami.
+  ['...~~~~~~...', '.~~~~~~~~~~.', '~~~~~~~~~~~~', '~~~~~~~~~~~~', '.~~~~~~~~~~.', '...~~~~~....'].forEach((l, j) => [...l].forEach((z, i) => z === '~' && p.ob(4 + i, 21 + j, 'woda', { '4,2': 1, '7,3': 1, '2,2': 2, '9,1': 2, '6,4': 2, '10,3': 1 }[i + ',' + j] || 0)));
+  // Rabaty, altana i strzyżone drzewka.
+  for (const [x, y, k] of [[32, 4, 0], [38, 4, 1], [32, 9, 2], [38, 9, 3]]) p.rzad(x, y, 4, 3, 'kwietnik', k); p.rzad(29, 23, 4, 3, 'altana'); for (const [x, k] of [[26, 0], [18, 3]]) p.rzad(x, 23, 2, 3, 'kwietnik', k);
+  for (const y of [7, 9, 22, 25, 28]) p.ob(20, y, 'topiary', 1).ob(25, y, 'topiary', 1); for (const [x, y] of [[17, 10], [28, 10], [17, 20], [28, 20], [31, 3], [43, 3], [43, 12], [37, 7]]) p.ob(x, y, 'topiary');
+  for (const [x, y, k] of [[17, 13, 2], [17, 17, 2], [28, 13, 1], [28, 17, 1], [19, 5, 2], [26, 5, 1], [9, 19, 0], [37, 14, 3], [6, 17, 0], [31, 27, 3], [42, 24, 1]]) p.ob(x, y, 'lawka', k);
+  for (const [x, y] of [[19, 12], [26, 12], [19, 18], [26, 18], [20, 31], [25, 30], [12, 13], [33, 13], [41, 30], [37, 21], [15, 28], [4, 13], [42, 17]]) p.ob(x, y, 'latarnia');
+  for (const [x, y] of [[2, 19], [2, 29], [8, 30], [13, 31], [17, 30], [33, 30], [34, 20], [43, 20], [43, 28], [34, 28], [28, 30]]) p.ob(x, y, 'drzewo'); for (const [x, y] of [[16, 25], [3, 21], [3, 26], [17, 27], [42, 13]]) p.ob(x, y, 'krzak');
+  p.drzwi(22, 33, 'hol', 6, 2, 0, 'Pałac Krula').drzwi(23, 33, 'hol', 7, 2, 0).drzwi(39, 33, 'balowa', 1, 21, 2, 'Sala balowa'); p.start = [23, 29];
+}
+
+// --- Gospoda Dinozaur Pimpuś --------------------------------------------------
+{
+  const p = POKOJE.gospoda = pokoj('Gospoda Dinozaur Pimpuś', 'Jadło, napitek i nowiny z całej Korony', 27, 18, 'parkiet').sciany();
+  p.pod(17, 11, 9, 5, 'podest').pod(12, 13, 2, 5, 'dywan'); for (const x of [2, 3, 8, 9]) p.ob(x, 2, 'beczka'); p.rzad(4, 2, 4, 1, 'regal').rzad(2, 5, 9, 1, 'bufet').ob(13, 1, 'kominek');
+  p.rzad(17, 1, 7, 1, 'szyld').rzad(20, 4, 4, 2, 'dino').ob(12, 1, 'okno').rzad(14, 1, 3, 1, 'telebim').ob(25, 1, 'okno').ob(11, 1, 'obraz', 2);
+  for (const [x, y] of [[3, 8], [9, 8], [15, 8], [3, 12], [8, 12]]) { p.rzad(x, y, 3, 1, 'stol', 1); for (const i of [0, 2]) p.ob(x + i, y - 1, 'krzeslo', 0).ob(x + i, y + 1, 'krzeslo', 3); }
+  p.rzad(21, 8, 3, 1, 'stol', 1); for (const x of [21, 23]) p.ob(x, 7, 'krzeslo', 0).ob(x, 9, 'krzeslo', 3); p.ob(21, 13, 'muzyk', 3).ob(23, 13, 'muzyk', 0);
+  for (const [x, y] of [[1, 16], [25, 16], [15, 16], [10, 16]]) p.ob(x, y, 'kwiat'); for (const [x, y] of [[25, 3], [25, 5]]) p.ob(x, y, 'beczka');
+  p.drzwi(12, 17, 'plac', 28, 56, 0, 'Wyjście na plac').drzwi(13, 17, 'plac', 29, 56, 0); p.start = [12, 14];
+}
+
+// --- Soplicowo Media Company --------------------------------------------------
+{
+  const p = POKOJE.soplicowo = pokoj('Soplicowo Media Company', 'Recepcja i redakcja Dziennika Soplicowo', 28, 14, 'plyty').sciany(); p.styl = 'soplicowo';
+  p.pod(13, 2, 2, 12, 'dywan2').pod(4, 2, 20, 1, 'dywan2'); p.rzad(12, 1, 4, 1, 'logo', 'soplicowo').drzwi(5, 1, 'telewizja', 13, 15, 3, 'Studio TVKorona').drzwi(22, 1, 'radio', 9, 11, 3, 'Radio Soplicowo');
+  p.rzad(11, 5, 6, 1, 'stoltv'); for (const [x, y] of [[4, 6], [8, 9], [4, 10], [20, 6], [24, 8], [20, 10]]) p.rzad(x - 1, y, 3, 1, 'konsola').ob(x, y - 1, 'krzeslo', 0);
+  for (const x of [2, 8, 19, 25]) p.ob(x, 1, 'plakat', x === 25 ? 1 : 0); p.rzad(9, 1, 2, 1, 'ekran').rzad(16, 1, 2, 1, 'ekran').ob(6, 1, 'onair', 0).ob(7, 1, 'onair', 1).ob(23, 1, 'onair', 0).ob(24, 1, 'onair', 1);
+  for (const x of [10, 17]) p.ob(x, 12, 'kanapa', 3); for (const [x, y] of [[1, 2], [26, 2], [1, 12], [26, 12]]) p.ob(x, y, 'kwiat');
+  p.drzwi(13, 13, 'plac', 59, 56, 0, 'Wyjście na plac').drzwi(14, 13, 'plac', 60, 56, 0); p.start = [13, 9];
+}
+{
+  const p = POKOJE.telewizja = pokoj('Studio TVKorona', 'Transmisja z Senatu Koronnego, kanał 001', 27, 17, 'plyty').sciany(); p.styl = 'soplicowo';
+  // Serwis informacyjny przed zielonym tłem, obok kanapy talk-show, na dole reżyserka.
+  p.pod(2, 2, 11, 5, 'podest').rzad(2, 1, 11, 1, 'greenscreen').rzad(5, 5, 5, 1, 'stoltv').ob(6, 4, 'krzeslo', 0);
+  p.ob(4, 9, 'kamera').ob(7, 10, 'kamera').ob(10, 9, 'kamera').ob(2, 8, 'reflektor').ob(12, 8, 'reflektor');
+  p.pod(15, 3, 10, 6, 'dywan2').rzad(16, 1, 3, 1, 'telebim').rzad(22, 1, 3, 1, 'telebim').rzad(19, 1, 3, 1, 'logo', 'soplicowo').ob(17, 5, 'kanapa', 2).ob(17, 6, 'kanapa', 2).ob(23, 5, 'kanapa', 1).ob(23, 6, 'kanapa', 1).ob(20, 6, 'stol').ob(20, 4, 'krzeslo', 0);
+  p.ob(20, 10, 'kamera').ob(15, 9, 'reflektor').ob(25, 9, 'reflektor'); p.rzad(17, 13, 7, 1, 'konsola'); for (const x of [18, 20, 22]) p.ob(x, 14, 'krzeslo', 3);
+  p.rzad(2, 14, 4, 1, 'szafa').ob(14, 1, 'plakat').ob(13, 1, 'onair', 0).drzwi(13, 16, 'soplicowo', 5, 2, 0, 'Redakcja'); p.start = [13, 13];
+}
+{
+  const p = POKOJE.radio = pokoj('Radio Soplicowo', '91,4 FM, w eterze całą dobę', 19, 13, 'parkiet').sciany(); p.styl = 'soplicowo';
+  p.pod(4, 3, 11, 6, 'dywan2').rzad(6, 5, 7, 2, 'stolradio'); for (const x of [8, 10]) p.ob(x, 7, 'krzeslo', 3); p.ob(5, 6, 'krzeslo', 2).ob(13, 6, 'krzeslo', 1).ob(9, 4, 'krzeslo', 0);
+  p.rzad(8, 1, 4, 1, 'logo', 'soplicowo').ob(3, 1, 'onair', 0).ob(4, 1, 'onair', 1).rzad(14, 1, 3, 1, 'ekran').rzad(1, 2, 2, 1, 'regal').ob(17, 2, 'regal').rzad(14, 10, 3, 1, 'konsola').ob(15, 9, 'krzeslo', 0).ob(2, 9, 'kanapa', 2).ob(2, 10, 'kanapa', 2).ob(17, 11, 'kwiat').ob(1, 11, 'kwiat').ob(6, 1, 'plakat').ob(12, 1, 'plakat');
+  p.drzwi(9, 12, 'soplicowo', 22, 2, 0, 'Redakcja'); p.start = [9, 10];
+}
+
 // --- Ochrona i pojazdy (dekoracja, nie postacie) -----------------------------
 // Wpis: rodzaj straży, a po nim miejsca [x, y, kierunek]. Uzbrojeni w karabiny stoją zawsze przodem, żeby w nikogo nie celować.
 const STRAZ = {
-  plac: { gwardia: [[35, 9, 0], [38, 9, 0]], swiatynna: [[14, 9, 0], [17, 9, 0], [14, 17, 0], [18, 17, 0]], zolnierz: [[56, 9, 0], [59, 9, 0], [55, 17, 0], [59, 17, 0], [34, 27, 2], [39, 27, 1], [34, 32, 2], [39, 32, 1], [8, 37, 0], [11, 37, 0], [45, 37, 0], [48, 37, 0]],
-    bbk: [[29, 11, 0], [44, 11, 0], [25, 37, 0], [28, 37, 0], [24, 41, 0], [29, 41, 0], [62, 37, 0], [65, 37, 0]] },
+  plac: { gwardia: [[44, 12, 0], [47, 12, 0]], swiatynna: [[14, 12, 0], [17, 12, 0], [14, 20, 0], [18, 20, 0]], zolnierz: [[74, 12, 0], [77, 12, 0], [73, 20, 0], [77, 20, 0], [43, 30, 2], [48, 30, 1], [43, 35, 2], [48, 35, 1], [17, 40, 0], [20, 40, 0], [54, 40, 0], [57, 40, 0]],
+    bbk: [[38, 14, 0], [53, 14, 0], [34, 40, 0], [37, 40, 0], [33, 44, 0], [38, 44, 0], [71, 40, 0], [74, 40, 0]] },
   hol: { gwardia: [[10, 2, 0], [17, 2, 0], [1, 7, 2], [1, 9, 2], [26, 7, 1], [26, 9, 1], [12, 12, 2], [15, 12, 1]], bbk: [[6, 6, 0], [21, 6, 0]] },
+  balowa: { gwardia: [[15, 4, 0], [21, 4, 0], [16, 25, 2], [20, 25, 1]] }, ogrody: { gwardia: [[21, 31, 0], [24, 31, 0]] },
   tron: { gwardia: [[9, 5, 0], [15, 5, 0], [10, 9, 2], [14, 9, 1], [10, 13, 2], [14, 13, 1], [10, 17, 2], [14, 17, 1], [11, 22, 2], [13, 22, 1]] },
   gabinet: { gwardia: [[6, 10, 2], [8, 10, 1]], bbk: [[4, 3, 0], [10, 3, 0]] }, prywatna: { gwardia: [[28, 6, 1], [28, 8, 1], [17, 2, 0], [19, 2, 0]] }, jadalnia: { gwardia: [[11, 14, 2], [13, 14, 1]] }, biura: { gwardia: [[1, 6, 2], [1, 8, 2], [17, 2, 0], [19, 2, 0]] }, radabezp: { gwardia: [[10, 14, 2], [12, 14, 1]] }, rada: { gwardia: [[8, 14, 2], [10, 14, 1]], bbk: [[3, 3, 0], [16, 3, 0]] },
   kuluary: { zolnierz: [[11, 11, 2], [14, 11, 1], [11, 2, 0], [14, 2, 0]] }, senat: { zolnierz: [[22, 37, 2], [26, 37, 1]] },
@@ -354,13 +438,21 @@ for (const [n, s] of Object.entries(STRAZ)) for (const [rodzaj, l] of Object.ent
 // Patrole żołnierzy: zamknięte trasy z narożników i miejsca startu (ułamek trasy), po dwóch w parze.
 const para = (dl, ...l) => l.flatMap(m => [m, m + 1.4 / dl]);
 Object.assign(POKOJE.plac, { patrole: [
-  { trasa: [[13, 13], [60, 13], [60, 22], [13, 22]], miejsca: para(112, 0, .5) },
-  { trasa: [[5, 39], [68, 39], [68, 40], [5, 40]], miejsca: para(128, .1, .45) },
-  { trasa: [[38, 24], [35, 24], [35, 37], [38, 37]], miejsca: para(32, 0) }] });
+  { trasa: [[13, 16], [78, 16], [78, 25], [13, 25]], miejsca: para(148, 0, .5) },
+  { trasa: [[5, 42], [86, 42], [86, 43], [5, 43]], miejsca: para(164, .1, .45) },
+  { trasa: [[47, 28], [44, 28], [44, 40], [47, 40]], miejsca: para(30, 0) } ] });
+// Smok mieszka w ogrodach pałacowych i obchodzi je alejkami.
+POKOJE.ogrody.patrole = [{ kto: 'smok', trasa: [[39, 15], [39, 32], [23, 32], [23, 19], [18, 19], [18, 15], [3, 15], [3, 14], [18, 14], [18, 11], [27, 11], [27, 15]], miejsca: [0] }];
 POKOJE.armia.patrole = [{ trasa: [[3, 4], [40, 4], [40, 9], [3, 9]], miejsca: para(84, 0, .5) }];
 POKOJE.katedra.patrole = [{ kto: 'swiatynna', trasa: [[3, 14], [27, 14], [27, 31], [3, 31]], miejsca: [0, .5] }];
 // Pojazdy stoją przy krawędzi drogi; kierunek 1 w lewo, 2 w prawo.
-for (const [o, sz, l] of [['limuzyna', 5, [[24, 11, 2], [45, 11, 1], [19, 41, 2], [30, 41, 1], [50, 41, 1]]], ['radiowoz', 3, [[7, 11, 2], [64, 11, 1], [13, 41, 2], [58, 41, 2], [66, 41, 1]]]]) for (const [x, y, k] of l) POKOJE.plac.rzad(x, y, sz, 1, o, k);
+for (const [o, sz, l] of [['limuzyna', 5, [[25, 14, 2], [61, 14, 1], [28, 44, 2], [39, 44, 1], [59, 44, 1], [62, 58, 1]]], ['radiowoz', 3, [[7, 14, 2], [82, 14, 1], [22, 44, 2], [67, 44, 2], [75, 44, 1], [18, 58, 2]]]]) for (const [x, y, k] of l) POKOJE.plac.rzad(x, y, sz, 1, o, k);
+
+// Rozmówcy sterowani przez symulator stoją na stałe na swoich polach.
+NPC.forEach((n, i) => { const p = POKOJE[n.pokoj]; if (p.obiekty[n.y * p.w + n.x]) throw new Error(`Rozmówca na zajętym polu: ${n.imie}`); p.ob(n.x, n.y, 'npc', i); });
+
+// Orszaki, które mogą chodzić za postacią: nazwa, rodzaj i liczba osób.
+export const ORSZAKI = { brak: ['Bez orszaku'], gwardia2: ['Dwóch gwardzistów Krula', 'gwardia', 2], gwardia4: ['Czterech gwardzistów Krula', 'gwardia', 4], bbk2: ['Dwóch agentów BBK', 'bbk', 2], zolnierz2: ['Dwóch żołnierzy', 'zolnierz', 2], swiatynna2: ['Dwóch paladynów Straży Świątynnej', 'swiatynna', 2] };
 
 export const obiekt = (p, x, y) => p.obiekty[y * p.w + x];
 export function wolne(p, x, y) {
@@ -384,7 +476,7 @@ export function najblizsze(p, x, y, zajete = () => false) {
   }
   return p.start;
 }
-export const GATUNKI = { czlowiek: 'Człowiek', swinka: 'Świnka', sowa: 'Strigallor', zaba: 'Żaba', sum: 'Sum', binturong: 'Binturong', kirin: 'Kirin', kwiatosmok: 'Kwiatosmok', kot: 'Kot', smok: 'Smok', elf: 'Elf', krasnolud: 'Krasnolud', drzewiec: 'Drzewiec', niedzwiedz: 'Niedźwiedź', lew: 'Lew', pies: 'Pies', kapibara: 'Kapibara', bobr: 'Bóbr', kret: 'Kret', wieloryb: 'Wieloryb', zolw: 'Żółw', pingwin: 'Pingwin', papuga: 'Papuga', orzel: 'Orzeł', kruk: 'Kruk', kasztan: 'Kasztan', balwan: 'Bałwan', bot: 'Bot' };
+export const GATUNKI = { czlowiek: 'Człowiek', swinka: 'Świnka', sowa: 'Strigallor', zaba: 'Żaba', sum: 'Sum', binturong: 'Binturong', kirin: 'Kirin', kwiatosmok: 'Kwiatosmok', kot: 'Kot', smok: 'Smok', elf: 'Elf', gremlin: 'Gremlin', krasnolud: 'Krasnolud', drzewiec: 'Drzewiec', niedzwiedz: 'Niedźwiedź', lew: 'Lew', pies: 'Pies', kapibara: 'Kapibara', bobr: 'Bóbr', kret: 'Kret', wieloryb: 'Wieloryb', zolw: 'Żółw', pingwin: 'Pingwin', papuga: 'Papuga', orzel: 'Orzeł', kruk: 'Kruk', kasztan: 'Kasztan', balwan: 'Bałwan', bot: 'Bot' };
 export const NAKRYCIA = { brak: 'Bez nakrycia', korona: 'Korona', diadem: 'Diadem', kapelusz: 'Kapelusz', melonik: 'Melonik', cylinder: 'Cylinder', beret: 'Beret', biret: 'Biret', mitra: 'Mitra', kaptur: 'Kaptur', maska: 'Kaptur i maska', mitramaska: 'Mitra, kaptur i maska', admiral: 'Kapelusz admiralski', helm: 'Hełm', skrzydlaty: 'Hełm skrzydlaty', poroze: 'Kapelusz z porożem', spiczasty: 'Kapelusz maga' };
 export const STROJE = { szata: 'Szata', plaszcz: 'Płaszcz z gronostajem', garnitur: 'Garnitur', mundur: 'Mundur', suknia: 'Suknia', toga: 'Toga', lewoslawna: 'Szata lewosławna', zbroja: 'Zbroja', sweter: 'Sweter' };
 // Szczegóły wyglądu: klucz w zapisie postaci, nazwa i możliwe wartości.
