@@ -86,6 +86,11 @@ F_BOH = [(BOHATER[a:b], ak) for a, b, ak in [(0, 7, 'Dm B Gm Dm'), (7, 14, 'B C 
 F_DOM = [(DOM[a:b], ak) for a, b, ak in [(0, 4, 'F F Dm Dm'), (4, 7, 'C C Am Am'), (7, 11, 'B B Dm Dm'), (11, 14, 'F Gm A A')]]
 F_PUS = [(PUSTYNIA[a:b], ak) for a, b, ak in [(0, 6, 'D D Gm D'), (6, 11, 'D D D Es'), (11, 15, 'D D D D')]]
 F_FAN = [([(74, 1), (69, .5), (74, .5), (78, 4), (81, 2)], 'D D D D')]
+# „Międzynarodówka” (muz. Pierre De Geyter, domena publiczna) we własnym opracowaniu: początek zwrotki i cały refren. Nuta 0 to pauza, trzeci element to przedtakt.
+F_MIE = [([(70, 1.5), (69, .5), (72, .5), (70, .5), (65, .5), (62, .5), (67, 2), (63, 1), (0, .5), (67, .5)], 'B B Es Es', (65, .5)),
+         ([(72, 1.5), (70, .5), (69, .5), (67, .5), (65, .5), (63, .5), (62, 3), (74, .5), (72, .5)], 'F F B B'),
+         ([(70, 2), (65, 1.5), (62, .5), (67, 2), (63, 1), (72, .5), (70, .5)], 'B B Es Es'), ([(69, 2), (67, 1.5), (65, .5), (74, 3), (74, 1)], 'F F B B'),
+         ([(77, 2), (75, 1), (74, 1), (72, 1.5), (74, .5), (75, 1), (0, .5), (75, .5)], 'B B F F'), ([(74, 2), (72, 2), (70, 4)], 'B F B B')]
 class Odc:
   # t: początek w filmie, bpm: tempo w przybliżeniu, ak: akordy po 4 ćwierćnuty, w: warstwy, g: głośność w dB (liczba albo [od, do]), tem: (frazy, które, instrumenty), u: uderzenie na początku, n: narastanie przed nim, d: akord prowadzący dalej.
   def __init__(s, t, bpm, ak, w, g, tem=None, u=0, n=0, d=None): s.t, s.bpm, s.ak, s.w, s.g, s.tem, s.u, s.nar, s.d = t, bpm, ak.split(), w, g if isinstance(g, list) else [g, g], tem, u, n, d
@@ -116,7 +121,7 @@ def partytura(m, z, lokalna):
   if m == 'walka2':
     a = [O(t + .2, 132, 'Dm Dm Es F Gm A', BITWA, -1, u=1, n=.9), O(t + 11, 66, 'B', dict(pad=.9, trem=.5, bas=.6, marsz=.6, chor=.3), [-10, -4], d='F')]
     if lokalna: return a + [O(t + 17.35, 66, 'B', {}, -60), O(t + 38.4, 66, 'B', dict(pad=.9, bas=.4), -11)]
-    return a + [O(t + 17.35, 132, 'Dm', dict(HEROS, werbel=.4), 0, (F_BOH, [0, 1, 2], BLACHA), 1, 1, 'A'), O(t + 30, 132, 'Dm Es Dm A', dict(GROZA, taiko=.7, ostn=.7), [-5, -2]), O(t + 36.9, 66, 'B F', dict(pad=1, chor=.6, bas=.6, gora=.3), [-3, -9], u=1, n=.8)]
+    return a + [O(t + 17.35, 122, 'B', dict(blacha=.2, basost=.6, marsz=.7, werbel=.45, pad=.35), 1.5, (F_MIE, [0, 1, 2, 3, 4, 5], [('blacha', 0, 2.6), ('rog', -12, 1), ('smyczkigora', 12, 1.3), ('chor', 0, 1.6)]), .5, .8)]
   if m == 'kosmici': return [O(t, 88, 'Dm Es Dm Es Gm Es', dict(synt=.4, trem=.3, stopa=.25, pad=.8, bas=.5), -10, d='A'), O(kon + .2, 132, 'Gm', dict(trem=.7, ostn=.7, taiko=.6, pad=.7, bas=.7), [-8, -3], d='A')]
   if m == 'szturm': return [O(t, 126, 'Dm', dict(ost=.8, basost=.7, taiko=.7, gora=.6, chor=.4, pad=.7), -4, (F_BOH, [0, 1, 3], [('rog', 0, 1), ('smyczkigora', 12, .6)]), .3, .6), O(r(13.2), 120, 'A', dict(trem=.8, taiko=.8, ostn=.8, pad=.8, bas=.8), [-5, 0]), O(r(15.4), 138, 'Dm Dm B C Dm F Gm Es A', dict(BITWA, synt=.6, stopa=.5), -1, u=1.1, n=1), O(r(31.2), 66, 'Es A', dict(GROZA, marsz=.7), [-4, -9], u=.9)]
   if m == 'final': return [O(t, 66, 'Dm Es', dict(GROZA), [-10, -6], d='A'), O(t + 7.6, 134, 'Dm Es Dm A Gm Es A', dict(BITWA, synt=.5, chor=.5), -1, u=1, n=.8), O(t + 20.2, 134, 'Dm', dict(HEROS, gora=.5), 0, (F_BOH, [0, 1, 2], BLACHA)), O(t + 30.9, 66, 'Gm', dict(pad=.9, bas=.5), -14, d='A'), O(t + 34, 66, 'D', dict(pad=1, chor=1, gora=.8, bas=.8, blacha=.5), [0, -6], u=1.4, n=1.2), O(t + 36.7, 138, 'Dm B C A', dict(ostn=.9, taiko=.9, trem=.7, basost=.9, pad=.6), [-4, -1])]
@@ -137,7 +142,7 @@ def orkiestra(odc, dl):
       fr, kt, ins = o.tem; b = 0
       for q in kt:
         if b + 8 > o.n: break
-        MEL.append((o, o.t + b * o.b, fr[q][0], ins)); kol += [(b + 2 * j, 2, a) for j, a in enumerate(fr[q][1].split())]; b += 8
+        MEL.append((o, o.t + b * o.b, fr[q][0], ins)); MEL += [(o, o.t + (b - f[1]) * o.b, [f], ins) for f in fr[q][2:]]; kol += [(b + 2 * j, 2, a) for j, a in enumerate(fr[q][1].split())]; b += 8
     else: b = 0
     j = 0
     while b < o.n: x = min(4, o.n - b); kol.append((b, x, o.d if o.d and b + x >= o.n else o.ak[j % len(o.ak)] if not o.tem else 'Gm' if (o.n - b) > 4 else o.d or 'A')); b += x; j += 1
@@ -195,7 +200,7 @@ def orkiestra(odc, dl):
   B = Bus(dl)
   for o, t, mel, ins in MEL:
     for n, d in mel:
-      for co, okt, v in ins: B.dodaj(nuta(co, n + okt, round(d * o.b * 1.02, 2)), t, .17 * v)
+      for co, okt, v in ins if n else []: B.dodaj(nuta(co, n + okt, round(d * o.b * 1.02, 2)), t, .17 * v)
       t += d * o.b
   M += B.b
   # Wyrównanie: każdy odcinek dostaje zaplanowaną głośność, a przejścia między nimi są łagodne.
@@ -306,7 +311,7 @@ for i in KTORE:
   # Wersja lokalna: nagranie administratora zastępuje własną muzykę. Nie trafia do repozytorium ani do sieci (prawa autorskie).
   lok = [(s['nagranie'], q['od']) for s, q in zip(C['sceny'], T['sceny']) if 'nagranie' in s]; plik = {n['plik']: next((os.path.join(GL, f) for f in os.listdir(GL) if f.startswith(n['plik']) and f.endswith('.mp3')), None) for n, _ in lok}
   if '--bez-publicznej' not in sys.argv: zapisz(skomponuj(False), duck, C['plik'])
-  if lok and all(plik.values()):
+  if lok and all(plik.values()) and '--bez-lokalnej' not in sys.argv:
     m2, d2 = skomponuj(True), duck.copy()
     for n, od in lok:
       x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(n['z']), '-t', str(n['dl']), '-i', plik[n['plik']], '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, f32).reshape(-1, 2).T.copy()
