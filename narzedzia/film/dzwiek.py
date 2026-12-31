@@ -96,7 +96,7 @@ class Odc:
   def __init__(s, t, bpm, ak, w, g, tem=None, u=0, n=0, d=None): s.t, s.bpm, s.ak, s.w, s.g, s.tem, s.u, s.nar, s.d = t, bpm, ak.split(), w, g if isinstance(g, list) else [g, g], tem, u, n, d
 CICHO = dict(pad=.8, harfa=.45, bas=.45); BITWA = dict(ostn=1, basost=.9, taiko=1, akcent=.55, werbel=.4, pad=.6); HEROS = dict(ost=.8, ostn=.7, basost=.9, taiko=1, blacha=.7, chor=.7, pad=.7); GROZA = dict(trem=.7, chor=.6, bas=.6, pad=.5)
 BLACHA = [('blacha', 0, 1.1), ('rog', 0, .8), ('smyczkigora', 12, .5)]; WIELKI = [('blacha', 0, .95), ('rog', -12, .8), ('smyczkigora', 12, .6)]
-def partytura(m, z, lokalna):
+def partytura(m, z):
   t, k, L = z['od'], z['od'] + z['dl'], [z['od'] + q[0] for q in z['l']]; kon = L[-1] + z['l'][-1][1] if L else k; O = Odc
   r = lambda c: t + float(np.interp(c, [a[1] for a in z['m']], [a[0] for a in z['m']])) if 'm' in z else t + c
   if m == 'wytwornia': return [O(t, 66, 'Dm A', dict(trem=.6, marsz=.7, bas=.6, pad=.6), [-14, -5]), O(t + 5.2, 100, 'D', dict(blacha=.9, gora=.9, chor=.8, pad=.8, bas=.7), [-1, -7], (F_FAN, [0], [('blacha', 0, .9)]), .8, 1)]
@@ -120,7 +120,6 @@ def partytura(m, z, lokalna):
   if m == 'magowie': return [O(t, 66, 'Dm Es Gm A Dm Es', dict(trem=.5, chor=.7, klik=.25, pad=.6, bas=.6), [-12, -7], d='A')]
   if m == 'walka2':
     a = [O(t + .2, 132, 'Dm Dm Es F Gm A', BITWA, -1, u=1, n=.9), O(t + 11, 66, 'B', dict(pad=.9, trem=.5, bas=.6, marsz=.6, chor=.3), [-10, -4], d='F')]
-    if lokalna: return a + [O(t + 17.35, 66, 'B', {}, -60), O(t + 38.4, 66, 'B', dict(pad=.9, bas=.4), -11)]
     return a + [O(t + 17.35, 122, 'B', dict(blacha=.2, basost=.6, marsz=.7, werbel=.45, pad=.35), 1.5, (F_MIE, [0, 1, 2, 3, 4, 5], [('blacha', 0, 2.6), ('rog', -12, 1), ('smyczkigora', 12, 1.3), ('chor', 0, 1.6)]), .5, .8)]
   if m == 'kosmici': return [O(t, 88, 'Dm Es Dm Es Gm Es', dict(synt=.4, trem=.3, stopa=.25, pad=.8, bas=.5), -10, d='A'), O(kon + .2, 132, 'Gm', dict(trem=.7, ostn=.7, taiko=.6, pad=.7, bas=.7), [-8, -3], d='A')]
   if m == 'szturm': return [O(t, 126, 'Dm', dict(ost=.8, basost=.7, taiko=.7, gora=.6, chor=.4, pad=.7), -4, (F_BOH, [0, 1, 3], [('rog', 0, 1), ('smyczkigora', 12, .6)]), .3, .6), O(r(13.2), 120, 'A', dict(trem=.8, taiko=.8, ostn=.8, pad=.8, bas=.8), [-5, 0]), O(r(15.4), 138, 'Dm Dm B C Dm F Gm Es A', dict(BITWA, synt=.6, stopa=.5), -1, u=1.1, n=1), O(r(31.2), 66, 'Es A', dict(GROZA, marsz=.7), [-4, -9], u=.9)]
@@ -299,7 +298,7 @@ for i in KTORE:
     if 'cisza' in s:
       kon = q['od'] + q['l'][-1][0] + q['l'][-1][1]; a = int((kon + s['cisza']) * SR); brama[a:] = 0; brama[a - 700:a] = np.linspace(1, 0, 700)
       for t, n, v in s['pocisz']: P.dodaj(odglos(n), kon + t, .42 * v)
-  def skomponuj(lokalna): M = orkiestra([o for s, q in zip(C['sceny'], T['sceny']) for o in partytura(s['muz'], q, lokalna)], dl); m = M + poglos(M, 3, 6500) * .45; print('poziomy', [round(float(np.sqrt((x ** 2).mean())), 3) for x in (m, odg, gl)]); return m
+  def skomponuj(): M = orkiestra([o for s, q in zip(C['sceny'], T['sceny']) for o in partytura(s['muz'], q)], dl); m = M + poglos(M, 3, 6500) * .45; print('poziomy', [round(float(np.sqrt((x ** 2).mean())), 3) for x in (m, odg, gl)]); return m
   def zapisz(muz, duck, nazwa):
     mix = (muz * duck * .95 + odg * (.55 + .45 * duck)) * brama + P.b + gl * 1.45;
     n = int(dl * SR); np.save(os.path.join(ROB, nazwa + '-muzyka.npy'), np.sqrt((muz[:, :n // 4410 * 4410] ** 2).mean(0).reshape(-1, 4410).mean(1))); mix = mix[:, :n]; mix[:, -int(.6 * SR):] *= np.linspace(1, 0, int(.6 * SR)); mix = np.tanh(mix * .95); wav = os.path.join(ROB, nazwa + '.wav')
@@ -308,14 +307,4 @@ for i in KTORE:
     # Jedno stałe wzmocnienie dla całego filmu i ogranicznik szczytów. Bez automatyki, która falowałaby głośnością.
     lufs = float(re.findall(r'I:\s+(-?[\d.]+) LUFS', subprocess.run(['ffmpeg', '-nostats', '-i', wav, '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, encoding='utf-8', errors='replace').stderr)[-1])
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', wav, '-af', f'volume={-15.5 - lufs:.2f}dB,alimiter=limit=0.87:attack=4:release=120:level=false', '-ar', '44100', '-map_metadata', '-1', '-b:a', '144k', cel], check=True); print(nazwa, round(os.path.getsize(cel) / 1e6, 1), 'MB')
-  # Wersja lokalna: nagranie administratora zastępuje własną muzykę. Nie trafia do repozytorium ani do sieci (prawa autorskie).
-  lok = [(s['nagranie'], q['od']) for s, q in zip(C['sceny'], T['sceny']) if 'nagranie' in s]; plik = {n['plik']: next((os.path.join(GL, f) for f in os.listdir(GL) if f.startswith(n['plik']) and f.endswith('.mp3')), None) for n, _ in lok}
-  if '--bez-publicznej' not in sys.argv: zapisz(skomponuj(False), duck, C['plik'])
-  if lok and all(plik.values()) and '--bez-lokalnej' not in sys.argv:
-    m2, d2 = skomponuj(True), duck.copy()
-    for n, od in lok:
-      x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(n['z']), '-t', str(n['dl']), '-i', plik[n['plik']], '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, f32).reshape(-1, 2).T.copy()
-      a = int((od + n['od']) * SR); b = a + x.shape[1]; r = int(.35 * SR); x[:, :400] *= np.linspace(0, 1, 400); w = int(2.2 * SR); x[:, -w:] *= np.linspace(1, 0, w); x *= .2 / np.sqrt((x ** 2).mean())
-      o = np.ones(m2.shape[1], f32); q = b - int(2.4 * SR); o[a:q] = 0; o[a - r:a] = np.linspace(1, 0, r); o[q:b] = np.linspace(0, 1, b - q); m2 *= o; m2[:, a:b] += x; d2[a:b] = 1 - (1 - d2[a:b]) * .8
-      print('nagranie', n['plik'], round(a / SR, 2), round(b / SR, 2))
-    zapisz(m2, d2, C['plik'] + '-lokalna')
+  zapisz(skomponuj(), duck, C['plik'])

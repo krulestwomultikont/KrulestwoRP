@@ -2,7 +2,6 @@
 // Scena: id obrazu, w: cisza przed pierwszą kwestią, po: cisza po ostatniej, dl: najkrótszy czas trwania w sekundach, muz: nastrój muzyki.
 // Kwestia: [kto, tekst, przerwa przed nią albo { od: sekunda sceny }]. Kwestie z „od” są wpisane w choreografię akcji.
 // czas: [od, do, ile] rozciąga albo skraca fragment choreografii (sekundy z „od”, „dz” i animacji) do podanej długości.
-// nagranie: utwór z pliku administratora zamiast własnej muzyki, od sekundy sceny, z: miejsce w nagraniu, dl: jak długo. Trafia tylko do wersji lokalnej dźwięku.
 // cisza: ile sekund po ostatniej kwestii muzyka i tło urywają się nagle; pocisz: odgłosy w tej ciszy, liczone od końca kwestii.
 // dz: odgłosy [sekunda sceny, nazwa, głośność, strona od -1 do 1].
 export const ROLE = { P: 'Puchacz Potężny', T: 'Tygrys', A: 'Lord Artrup', H: 'Herszt bandytów', N: 'Naratus', D: 'Władca demonów', HA: 'Hanna', B: 'Bolszewicki Tata Świnka', M: 'Arcymag', K: 'Dowódca kosmitów', S: 'Strix-aluco', M2: 'Czarny Mag', F: 'Stary felork' };
@@ -72,11 +71,7 @@ export const CZESCI = [
     { id: 'wytwornia', dl: 8, muz: 'wytwornia', dz: [[5.2, 'uderzenie', .7]] },
     { id: 'marsz', w: 3, po: 1.4, muz: 'pustynia', petla: [['wiatr', .6]], l: [
       ['P', 'Dwudziesty trzeci rok Trzeciej Ery. Szliśmy na wschód, zgodnie z wizją Patriarchy.'],
-      ['P', 'Wielka Pustynia Vermindoru nie pyta, kim byłeś. Pyta, ile masz wody.', .8],
-      ['HA', 'Patriarcho! Za wydmami krążą ptaki. Tam jest woda.', 1.4],
-      ['A', 'Jesteś pewna, Hanno?', .5],
-      ['HA', 'Nie. Ale ludzie muszą usłyszeć, że jestem.', .6],
-      ['P', 'Zapamiętaj tę dziewczynę, Artrupie. Tak zaczynają królowe.', .8]] },
+      ['P', 'Wielka Pustynia Vermindoru nie pyta, kim byłeś. Pyta, ile masz wody.', .8]] },
     { id: 'noc', w: 3, po: 1, muz: 'noc', petla: [['ogien', .3], ['wiatr', .25]], l: [
       ['HA', 'Tęsknisz za domem?'],
       ['P', 'Co noc.', .9],
@@ -104,10 +99,10 @@ export const CZESCI = [
       ['B', 'Ktoś jednak wie.', 1],
       ['M', 'Skąd ta pewność?', .5],
       ['B', 'Sufit się sypie.', 1.4]], dzl: [[3, -.7, 'trzesienie', .6], [5, -1, 'trzesienie', .9]] },
-    { id: 'odbicie', dl: 41, muz: 'walka2', nagranie: { plik: 'Międzynarodówka', od: 17.35, z: .38, dl: 23.6 }, petla: [['ogien', .3]], l: [
+    { id: 'odbicie', dl: 41, muz: 'walka2', petla: [['ogien', .3]], l: [
       ['P', 'Możesz stać?', { od: 12.6 }], ['B', 'Mogę. Podaj mi moje narzędzia.', { od: 14 }],
       ['M', 'Strix was znajdzie! W każdym świecie!', { od: 30.6 }]],
-      dz: [[.2, 'wybuch', 1.4], [1.4, 'mlot', 1.4], [3.4, 'magia', .9, -.5], [4.4, 'cios', 1], [5.6, 'magia', .9, .5], [6.4, 'swist', 1], [7, 'cios', 1.1], [8.6, 'magia', 1], [9.6, 'wybuch', .8], [11, 'stal', 1.3], [11.3, 'stal', 1], [17.4, 'pozoga', 1.4], [19.6, 'swist', 1], [20.2, 'cios', 1.1, .3], [21.4, 'cios', 1.1, -.3], [22.6, 'stal', 1], [23.4, 'magia', 1], [24.4, 'pozoga', 1], [26, 'mlot', 1.4], [34.4, 'magia', 1.2], [36.2, 'swist', 1], [36.9, 'mlot', 1.6], [38, 'upadek', 1]] },
+      dz: [[.2, 'wybuch', 1.4], [1.4, 'mlot', 1.4], [3.4, 'magia', .9, -.5], [4.4, 'cios', 1], [5.6, 'magia', .9, .5], [6.4, 'swist', 1], [7, 'cios', 1.1], [8.6, 'magia', 1], [9.6, 'wybuch', .8], [11, 'stal', 1.3], [11.3, 'stal', 1], [17.4, 'pozoga', 1.4], [19.6, 'swist', 1], [20.2, 'cios', 1.1, .3], [21.4, 'cios', 1.1, -.3], [22.6, 'stal', 1], [23.4, 'magia', 1], [24.4, 'pozoga', 1], [26, 'mlot', 1.4], [33.8, 'magia', 1.2], [34.7, 'swist', 1], [35.3, 'cios', 1.3], [35.4, 'stal', .7, .4], [36.07, 'stal', 1.5], [36.07, 'pozoga', .7], [37.75, 'swist', 1.3], [38.04, 'cios', 1.5], [38.04, 'stal', 1.2], [38.1, 'magia', .7], [39.03, 'wybuch', 1.7], [39.1, 'pozoga', 1]] },
     { id: 'strix', w: .8, po: 1, muz: 'napiecie2', petla: [['ogien', .2]], l: [
       ['P', 'Strix. Więc dosięgnął nawet tutaj.'],
       ['B', 'Znasz go?', .6],

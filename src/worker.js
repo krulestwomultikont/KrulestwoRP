@@ -19,7 +19,7 @@ export default {
   async fetch(req, env) {
     const sciezka = new URL(req.url).pathname;
     // Tylko lokalnie: nagrania administratora z pamięci na jego komputerze. W sieci wiązania NAGRANIA nie ma.
-    if (env.NAGRANIA && /^\/(muzyka|film)\/[\w-]+\.(mp3|ogg|m4a|wav)$/.test(sciezka)) { const d = await env.NAGRANIA.get(sciezka.slice(1), 'stream'); if (d) return new Response(req.method === 'HEAD' ? null : d, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } }); }
+    if (env.NAGRANIA && /^\/muzyka\/[\w-]+\.(mp3|ogg|m4a|wav)$/.test(sciezka)) { const d = await env.NAGRANIA.get(sciezka.slice(1), 'stream'); if (d) return new Response(req.method === 'HEAD' ? null : d, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } }); }
     if (sciezka !== '/ws') return new Response('Nie znaleziono', { status: 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Oczekiwano WebSocket', { status: 426 });
     const zrodlo = req.headers.get('Origin');

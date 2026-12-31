@@ -13,9 +13,8 @@ function wczytaj() { return laduje ||= Promise.all([import('./film/sceny.js'), i
 
 // --- Dźwięk: jedno nagranie na część, muzyka razem z dialogami --------------------------------------------------
 const nagrania = [], dz = new Audio(); dz.preload = 'auto'; let dzC = -1, dzBlad = false, dzBrak = false, ponow = 0, ostProba = 0;
-// Wersja „-lokalna” zawiera nagranie wstawione przez administratora i istnieje tylko na jego komputerze.
 const pobierz = n => fetch(`film/${n}.mp3`).then(r => { if (!r.ok) throw 0; return r.blob(); });
-const nagranie = c => nagrania[c] ||= pobierz(CZESCI[c].sceny.some(s => s.nagranie) ? CZESCI[c].plik + '-lokalna' : CZESCI[c].plik).catch(() => pobierz(CZESCI[c].plik)).then(b => URL.createObjectURL(b)).catch(() => { nagrania[c] = null; return null; });
+const nagranie = c => nagrania[c] ||= pobierz(CZESCI[c].plik).then(b => URL.createObjectURL(b)).catch(() => { nagrania[c] = null; return null; });
 async function ustawDzwiek(c) { if (dzC === c || performance.now() < ponow) return; dzC = c; dz.pause(); dz.removeAttribute('src'); const u = await nagranie(c); if (dzC !== c) return; dzBrak = !u; if (u) dz.src = u; else { dzC = -1; ponow = performance.now() + 5000; } }
 function graj(c, t, gra, v) {
   ustawDzwiek(c); dz.volume = Math.max(0, Math.min(1, v)); if (!dz.src || dz.readyState < 1) return null;
