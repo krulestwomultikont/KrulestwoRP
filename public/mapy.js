@@ -1,11 +1,13 @@
 // Mapy pomieszczeń. Z tego pliku korzysta i serwer (kolizje, przejścia), i przeglądarka (rysowanie).
 // Kierunki: 0 dół, 1 lewo, 2 prawo, 3 góra.
 import { NPC } from './npc.js';
+import { budujKefo, STRAZ_KEFO, PATROLE_KEFO } from './kefo.js';
+import { budujDzielnice, STRAZ_DZIELNICA, PATROLE_DZIELNICA } from './dzielnica.js';
 export const RUCH = [[0, 1], [-1, 0], [1, 0], [0, -1]];
 
 // Przedmioty, przez które nie da się przejść.
 const LITE = new Set(['sciana', 'okno', 'kolumna', 'drzewo', 'krzak', 'fontanna', 'latarnia', 'stol', 'biurko', 'regal', 'mownica', 'prezydium', 'tablica', 'globus', 'kwiat', 'fasada', 'godlo', 'choragiew', 'obraz', 'swiecznik', 'mapa', 'bufet', 'kominek', 'pomnik', 'balustrada', 'pulpit', 'witraz', 'kostur', 'oltarz', 'znicze', 'barierka', 'temida', 'plomien', 'chrzcielnica', 'konsola', 'ekran', 'stolmapa', 'makieta', 'szafa', 'straz', 'limuzyna', 'radiowoz', 'loze', 'nocna', 'garderoba', 'drabina', 'zastawa',
-  'npc', 'zywoplot', 'topiary', 'woda', 'kwietnik', 'altana', 'dino', 'fortepian', 'muzyk', 'beczka', 'lustro', 'greenscreen', 'plakat', 'onair', 'logo', 'szyld', 'kamera', 'reflektor', 'stoltv', 'stolradio', 'telebim']);
+  'npc', 'zywoplot', 'topiary', 'woda', 'kwietnik', 'altana', 'dino', 'fortepian', 'muzyk', 'beczka', 'lustro', 'greenscreen', 'plakat', 'onair', 'logo', 'szyld', 'kamera', 'narady', 'blok', 'plot', 'lampa', 'skrzynia', 'szlaban', 'holo', 'iluminator', 'transporter', 'mrap', 'czolg', 'cysterna', 'reflektor', 'stoltv', 'stolradio', 'telebim', 'basen', 'lezak', 'parasol', 'witryna', 'gablota', 'manekin', 'wieszak', 'polka', 'filar', 'kabriolet', 'sedan', 'ekrankino', 'popcorn', 'afisz']);
 
 function pokoj(nazwa, opis, w, h, podloga) {
   const p = { nazwa, opis, w, h, podloga: new Array(w * h).fill(podloga), obiekty: new Array(w * h).fill(null), przejscia: {}, start: [w >> 1, h - 3], herby: [] };
@@ -32,8 +34,8 @@ export const staryPlac = (x, y) => [y > 28 || (x > 26 && x <= 46) ? x + 9 : x <=
   p.drzwi(15, 11, 'katedra', 14, 31, 3, 'Katedra Światła Ignistrigona').drzwi(16, 11, 'katedra', 16, 31, 3);
   p.drzwi(45, 11, 'hol', 13, 13, 3, 'Pałac Krula Multikont').drzwi(46, 11, 'hol', 14, 13, 3).drzwi(75, 11, 'kuluary', 12, 11, 3, 'Senat Koronny').drzwi(76, 11, 'kuluary', 13, 11, 3);
   p.rzad(44, 19, 4, 3, 'fontanna').ob(16, 20, 'plomien').ob(75, 20, 'pomnik');
-  for (const x of [1, 90]) for (let y = 2; y < 64; y += 3) if (![14, 26, 44, 59].includes(y)) p.ob(x, y, 'drzewo');
-  for (const [x, y] of [[23, 19], [28, 21], [24, 23], [62, 19], [66, 21], [61, 23], [63, 29], [5, 9], [26, 9], [29, 6], [62, 6], [65, 9], [86, 9], [7, 19], [4, 21], [8, 23], [84, 19], [87, 21], [83, 23], [8, 29], [16, 29], [27, 29], [36, 29], [76, 29], [84, 29], [26, 4], [65, 4], [6, 34], [86, 34], [6, 38], [87, 38]]) p.ob(x, y, 'drzewo');
+  for (const x of [1, 90]) for (let y = 2; y < 64; y += 3) if (![14, 26, 44, 59].includes(y) && !(x === 1 && y === 29)) p.ob(x, y, 'drzewo');
+  for (const [x, y] of [[23, 19], [28, 21], [24, 23], [62, 19], [66, 21], [61, 23], [63, 29], [5, 9], [26, 9], [29, 6], [62, 6], [65, 9], [86, 9], [7, 19], [4, 21], [8, 23], [84, 19], [87, 21], [83, 23], [8, 31], [16, 31], [30, 29], [36, 29], [76, 29], [84, 29], [26, 4], [65, 4], [6, 34], [86, 34], [6, 38], [87, 38]]) p.ob(x, y, 'drzewo');
   for (const [x, y] of [[34, 15], [57, 15], [34, 24], [57, 24], [43, 28], [48, 28], [13, 13], [18, 13], [42, 13], [49, 13], [73, 13], [78, 13], [10, 24], [21, 24], [70, 24], [81, 24]]) p.ob(x, y, 'latarnia');
   for (const [x, y] of [[11, 13], [12, 13], [19, 13], [20, 13], [71, 13], [72, 13], [79, 13], [80, 13], [26, 24], [65, 24], [5, 24], [86, 24]]) p.ob(x, y, 'krzak');
   // Przed Pałacem rabaty i strzyżone drzewka.
@@ -55,9 +57,14 @@ export const staryPlac = (x, y) => [y > 28 || (x > 26 && x <= 46) ? x + 9 : x <=
   // Telebim TVKorona przy głównej alei.
   p.rzad(50, 31, 8, 1, 'telebim');
   for (const x of [32, 34]) p.ob(x, 57, 'stol').ob(x - 1, 57, 'krzeslo', 2); for (const x of [25, 26]) p.ob(x, 57, 'kwietnik', 0);
-  for (const x of [54, 55, 56, 64, 65, 66]) p.ob(x, 57, 'krzak'); for (const [x, y] of [[24, 57], [35, 57], [57, 57], [62, 57], [43, 57], [48, 57], [14, 57], [78, 57], [43, 62], [48, 62]]) p.ob(x, y, 'latarnia');
-  for (const [x, y] of [[6, 48], [12, 47], [19, 48], [8, 53], [15, 53], [20, 55], [72, 47], [79, 48], [86, 47], [73, 53], [81, 53], [87, 54], [7, 63], [16, 64], [25, 63], [34, 64], [40, 63], [52, 64], [61, 63], [70, 64], [79, 63], [86, 63]]) p.ob(x, y, 'drzewo');
-  for (const [x, y] of [[10, 57], [17, 57], [74, 57], [82, 57]]) p.ob(x, y, 'lawka', 0);
+  for (const x of [54, 55, 56, 64, 65, 66]) p.ob(x, 57, 'krzak'); for (const [x, y] of [[24, 57], [35, 57], [57, 57], [62, 57], [43, 57], [48, 57], [14, 57], [77, 57], [9, 57], [82, 57], [43, 62], [48, 62]]) p.ob(x, y, 'latarnia');
+  // Po bokach południowej alei: Koronny Sąd Najwyższy i Koronny Trybunał Administracyjny.
+  p.rzad(5, 50, 14, 6, 'fasada', 'ksn').pod(10, 55, 4, 3, 'bruk').drzwi(11, 55, 'sadnajwyzszy', 16, 25, 3, 'Koronny Sąd Najwyższy').drzwi(12, 55, 'sadnajwyzszy', 18, 25, 3);
+  p.rzad(73, 50, 14, 6, 'fasada', 'kta').pod(78, 55, 4, 3, 'bruk').drzwi(79, 55, 'trybadm', 16, 25, 3, 'Koronny Trybunał Administracyjny').drzwi(80, 55, 'trybadm', 18, 25, 3);
+  for (const [x, y] of [[6, 47], [12, 46], [19, 47], [21, 53], [71, 47], [79, 46], [86, 47], [88, 54], [7, 63], [16, 64], [25, 63], [34, 64], [40, 63], [52, 64], [61, 63], [70, 64], [79, 63], [86, 63]]) p.ob(x, y, 'drzewo');
+  for (const [x, y] of [[7, 57], [16, 57], [75, 57], [84, 57]]) p.ob(x, y, 'lawka', 0);
+  // Na zachód prowadzą dwie ulice do Dzielnicy Willowej.
+  p.ulica = true; p.pod(0, 25, 3, 2, 'bruk').pod(0, 42, 3, 3, 'bruk'); for (const [y, cy] of [[25, 24], [26, 25], [42, 44], [43, 45], [44, 46]]) p.drzwi(0, y, 'dzielnica', 86, cy, 1, y === 25 || y === 42 ? 'Dzielnica Willowa' : '');
   p.start = [45, 26];
 }
 
@@ -234,6 +241,28 @@ export const staryPlac = (x, y) => [y > 28 || (x > 26 && x <= 46) ? x + 9 : x <=
   for (const x of [1, 33]) p.rzad(x, 13, 1, 1, 'regal').ob(x, 8, 'regal').ob(x, 26, 'kwiat').ob(x, 2, 'kwiat');
   p.herby.push(['korona', 17.5, 0]);
   for (const [i, x] of [16, 17, 18].entries()) p.drzwi(x, 27, 'plac', i ? 19 : 18, 40, 0, i ? '' : 'Wyjście na plac');
+  p.start = [s, 24]; p.mownica = [s, 10];
+}
+// --- Koronny Sąd Najwyższy i Koronny Trybunał Administracyjny ----------------
+// Dziewięć miejsc za stołem sędziowskim i ławy sędziów w dwóch rzędach z boków; rzędy mówią, ile ław stoi w kolumnie.
+for (const [n, nazwa, opis, rzedy, dyw, xd] of [['sadnajwyzszy', 'Koronny Sąd Najwyższy', 'Sala rozpraw, stolica Tarkwinogród', 4, 'dywan2', 11], ['trybadm', 'Koronny Trybunał Administracyjny', 'Sala rozpraw, stolica Tarkwinogród', 5, 'dywan', 79]]) {
+  const s = 17, p = POKOJE[n] = pokoj(nazwa, opis, 35, 28, 'marmur').sciany(); p.sad = true;
+  p.pod(2, 2, 31, 13, 'podest').pod(9, 6, 17, 9, 'marmur').pod(16, 6, 3, 22, dyw).pod(5, 19, 25, 8, dyw === 'dywan' ? 'dywan2' : 'dywan').pod(16, 19, 3, 9, dyw);
+  for (let x = 9; x < 26; x += 2) p.ob(x, 3, 'krzeslo', 0);
+  p.ob(s, 3, 'tron', 1).rzad(8, 4, 19, 1, 'prezydium');
+  for (let i = 0; i < rzedy; i++) { const y = 6 + 2 * i; for (const [x, k] of [[4, 2], [7, 2], [27, 1], [30, 1]]) { p.ob(x, y, 'lawa', k); if (i < rzedy - 1) p.ob(x, y + 1, 'pulpit', k); } }
+  p.rzad(16, 9, 3, 1, 'barierka', 1);
+  for (const x of [8, 21]) { p.rzad(x, 14, 6, 1, 'stol', 1); for (const i of [0, 2, 4]) p.ob(x + i + (x > s ? 1 : 0), 15, 'krzeslo', 3); }
+  p.rzad(5, 18, 11, 1, 'barierka').rzad(19, 18, 11, 1, 'barierka');
+  for (const y of [20, 22, 24]) p.rzad(7, y, 8, 1, 'lawka', 3).rzad(20, y, 8, 1, 'lawka', 3);
+  for (const y of [5, 11, 17, 23]) p.ob(2, y, 'kolumna').ob(32, y, 'kolumna');
+  p.ob(6, 3, 'temida').ob(28, 3, 'temida').ob(4, 2, 'choragiew').ob(30, 2, 'choragiew');
+  p.ob(7, 1, 'narady'); (p.napisy ||= []).push([7.5, -.05, 'Pokój narad']);
+  for (const x of [2, 9, 12, 22, 25, 32]) p.ob(x, 1, 'okno');
+  if (n === 'trybadm') p.rzad(4, 1, 2, 1, 'regal').rzad(29, 1, 2, 1, 'regal'); else p.ob(5, 1, 'obraz', 3).ob(29, 1, 'obraz', 5);
+  for (const x of [1, 33]) p.ob(x, 14, 'regal').ob(x, 8, 'regal').ob(x, 26, 'kwiat').ob(x, 2, 'kwiat');
+  p.herby.push(['korona', 17.5, 0]);
+  for (const [i, x] of [16, 17, 18].entries()) p.drzwi(x, 27, 'plac', i ? xd + 1 : xd, 56, 0, i ? '' : 'Wyjście na plac');
   p.start = [s, 24]; p.mownica = [s, 10];
 }
 
@@ -418,33 +447,40 @@ function gabinet(id, nazwa, opis, hol, hx, napis, styl, w = 15) {
   p.drzwi(9, 12, 'soplicowo', 22, 2, 0, 'Redakcja'); p.start = [9, 10];
 }
 
+budujKefo(POKOJE, pokoj, gabinet);
+budujDzielnice(POKOJE, pokoj);
+
 // --- Ochrona i pojazdy (dekoracja, nie postacie) -----------------------------
 // Wpis: rodzaj straży, a po nim miejsca [x, y, kierunek]. Uzbrojeni w karabiny stoją zawsze przodem, żeby w nikogo nie celować.
 const STRAZ = {
-  plac: { gwardia: [[44, 12, 0], [47, 12, 0]], swiatynna: [[14, 12, 0], [17, 12, 0], [14, 20, 0], [18, 20, 0]], zolnierz: [[74, 12, 0], [77, 12, 0], [73, 20, 0], [77, 20, 0], [43, 30, 2], [48, 30, 1], [43, 35, 2], [48, 35, 1], [17, 40, 0], [20, 40, 0], [54, 40, 0], [57, 40, 0]],
+  plac: { gwardia: [[44, 12, 0], [47, 12, 0]], swiatynna: [[14, 12, 0], [17, 12, 0], [14, 20, 0], [18, 20, 0]], zolnierz: [[54, 40, 0], [57, 40, 0]], kkop: [[74, 12, 0], [77, 12, 0], [73, 20, 0], [77, 20, 0], [43, 30, 2], [48, 30, 1], [43, 35, 2], [48, 35, 1], [17, 40, 0], [20, 40, 0], [10, 56, 0], [13, 56, 0], [78, 56, 0], [81, 56, 0]],
     bbk: [[38, 14, 0], [53, 14, 0], [34, 40, 0], [37, 40, 0], [33, 44, 0], [38, 44, 0], [71, 40, 0], [74, 40, 0]] },
   hol: { gwardia: [[10, 2, 0], [17, 2, 0], [1, 7, 2], [1, 9, 2], [26, 7, 1], [26, 9, 1], [12, 12, 2], [15, 12, 1]], bbk: [[6, 6, 0], [21, 6, 0]] },
   balowa: { gwardia: [[15, 4, 0], [21, 4, 0], [16, 25, 2], [20, 25, 1]] }, ogrody: { gwardia: [[21, 31, 0], [24, 31, 0]] },
   tron: { gwardia: [[9, 5, 0], [15, 5, 0], [10, 9, 2], [14, 9, 1], [10, 13, 2], [14, 13, 1], [10, 17, 2], [14, 17, 1], [11, 22, 2], [13, 22, 1]] },
   gabinet: { gwardia: [[6, 10, 2], [8, 10, 1]], bbk: [[4, 3, 0], [10, 3, 0]] }, prywatna: { gwardia: [[28, 6, 1], [28, 8, 1], [17, 2, 0], [19, 2, 0]] }, jadalnia: { gwardia: [[11, 14, 2], [13, 14, 1]] }, biura: { gwardia: [[1, 6, 2], [1, 8, 2], [17, 2, 0], [19, 2, 0]] }, radabezp: { gwardia: [[10, 14, 2], [12, 14, 1]] }, rada: { gwardia: [[8, 14, 2], [10, 14, 1]], bbk: [[3, 3, 0], [16, 3, 0]] },
   kuluary: { zolnierz: [[11, 11, 2], [14, 11, 1], [11, 2, 0], [14, 2, 0]] }, senat: { zolnierz: [[22, 37, 2], [26, 37, 1]] },
-  katedra: { gwardia: [[18, 4, 0], [20, 4, 0]], swiatynna: [[13, 32, 0], [17, 32, 0], [9, 11, 0], [21, 11, 0]] }, trybunal: { zolnierz: [[15, 26, 2], [19, 26, 1]] },
+  katedra: { gwardia: [[18, 4, 0], [20, 4, 0]], swiatynna: [[13, 32, 0], [17, 32, 0], [9, 11, 0], [21, 11, 0]] }, trybunal: { zolnierz: [[15, 26, 2], [19, 26, 1]] }, sadnajwyzszy: { zolnierz: [[15, 26, 2], [19, 26, 1]] }, trybadm: { zolnierz: [[15, 26, 2], [19, 26, 1]] },
   kancelaria: { bbk: [[12, 13, 2], [15, 13, 1], [11, 2, 0], [16, 2, 0]] }, premier: { bbk: [[6, 10, 2], [8, 10, 1]] }, rzad: { bbk: [[11, 15, 2], [13, 15, 1], [3, 3, 0], [21, 3, 0]] },
   armia: { zolnierz: [[20, 13, 2], [23, 13, 1], [4, 2, 0], [10, 2, 0], [16, 2, 0], [27, 2, 0], [33, 2, 0], [39, 2, 0], [42, 7, 1], [42, 9, 1]] }, sztab: { zolnierz: [[12, 16, 2], [14, 16, 1], [3, 3, 0], [23, 3, 0]] }, wojskowe: { zolnierz: [[1, 6, 2], [1, 8, 2]] },
   sluzby: { bbk: [[12, 12, 2], [15, 12, 1], [12, 7, 0], [15, 7, 0], [5, 2, 0], [22, 2, 0]] }, bbk: { bbk: [[6, 10, 2], [8, 10, 1]] }, kow: { bbk: [[6, 10, 2], [8, 10, 1]] }, operacyjna: { bbk: [[10, 12, 2], [12, 12, 1]] }, przesluchania: { bbk: [[8, 4, 1]] },
-  ...Object.fromEntries(['ladowe', 'armada', 'powietrzne', 'specjalne', 'stabilizacja', 'logistyka'].map(n => [n, { zolnierz: [[6, 10, 2], [8, 10, 1]] }]))
+  ...Object.fromEntries(['ladowe', 'armada', 'powietrzne', 'specjalne', 'stabilizacja', 'logistyka'].map(n => [n, { zolnierz: [[6, 10, 2], [8, 10, 1]] }])),
+  ...STRAZ_KEFO, ...STRAZ_DZIELNICA
 };
-for (const [n, s] of Object.entries(STRAZ)) for (const [rodzaj, l] of Object.entries(s)) for (const [x, y, k] of l) { if (POKOJE[n].obiekty[y * POKOJE[n].w + x]) throw new Error(`Straż na zajętym polu: ${n} ${x},${y}`); POKOJE[n].ob(x, y, 'straz', rodzaj + (rodzaj === 'gwardia' ? k : 0)); }
-// Patrole żołnierzy: zamknięte trasy z narożników i miejsca startu (ułamek trasy), po dwóch w parze.
+const Z_KIERUNKIEM = new Set(['gwardia', 'oficer', 'pilot', 'agent', 'mechanik']);
+for (const [n, s] of Object.entries(STRAZ)) for (const [rodzaj, l] of Object.entries(s)) for (const [x, y, k] of l) { if (POKOJE[n].obiekty[y * POKOJE[n].w + x]) throw new Error(`Straż na zajętym polu: ${n} ${x},${y}`); POKOJE[n].ob(x, y, 'straz', rodzaj + (Z_KIERUNKIEM.has(rodzaj) ? k : 0)); }
+// Ulic pilnuje KKOP, wojsko stoi tylko przy wejściu do swojego gmachu i w budynkach.
+// Patrole: zamknięte trasy z narożników i miejsca startu (ułamek trasy), po dwóch w parze.
 const para = (dl, ...l) => l.flatMap(m => [m, m + 1.4 / dl]);
 Object.assign(POKOJE.plac, { patrole: [
-  { trasa: [[13, 16], [78, 16], [78, 25], [13, 25]], miejsca: para(148, 0, .5) },
-  { trasa: [[5, 42], [86, 42], [86, 43], [5, 43]], miejsca: para(164, .1, .45) },
-  { trasa: [[47, 28], [44, 28], [44, 40], [47, 40]], miejsca: para(30, 0) } ] });
+  { kto: 'kkop', trasa: [[13, 16], [78, 16], [78, 25], [13, 25]], miejsca: para(148, 0, .5) },
+  { kto: 'kkop', trasa: [[5, 42], [86, 42], [86, 43], [5, 43]], miejsca: para(164, .1, .45) },
+  { kto: 'kkop', trasa: [[47, 28], [44, 28], [44, 40], [47, 40]], miejsca: para(30, 0) } ] });
 // Smok mieszka w ogrodach pałacowych i obchodzi je alejkami.
 POKOJE.ogrody.patrole = [{ kto: 'smok', trasa: [[39, 15], [39, 32], [23, 32], [23, 19], [18, 19], [18, 15], [3, 15], [3, 14], [18, 14], [18, 11], [27, 11], [27, 15]], miejsca: [0] }];
 POKOJE.armia.patrole = [{ trasa: [[3, 4], [40, 4], [40, 9], [3, 9]], miejsca: para(84, 0, .5) }];
 POKOJE.katedra.patrole = [{ kto: 'swiatynna', trasa: [[3, 14], [27, 14], [27, 31], [3, 31]], miejsca: [0, .5] }];
+for (const [n, l] of Object.entries({ ...PATROLE_KEFO, ...PATROLE_DZIELNICA })) POKOJE[n].patrole = l;
 // Pojazdy stoją przy krawędzi drogi; kierunek 1 w lewo, 2 w prawo.
 for (const [o, sz, l] of [['limuzyna', 5, [[25, 14, 2], [61, 14, 1], [28, 44, 2], [39, 44, 1], [59, 44, 1], [62, 58, 1]]], ['radiowoz', 3, [[7, 14, 2], [82, 14, 1], [22, 44, 2], [67, 44, 2], [75, 44, 1], [18, 58, 2]]]]) for (const [x, y, k] of l) POKOJE.plac.rzad(x, y, sz, 1, o, k);
 

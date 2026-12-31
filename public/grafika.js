@@ -2,6 +2,10 @@
 // dzięki czemu między postaciami jest więcej miejsca.
 import { POKOJE, obiekt } from './mapy.js';
 import { DUZE, NOWE, NA_SCIANIE, SMOK, smok, gmach, nowyPrzedmiot, instrument } from './rysunki.js';
+import { WOJSKOWE, przedmiotWojskowy, podlogaWojskowa, GMACHY, gmachWojskowy, PODKLADY, pojazdBok, maszyna } from './pojazdy.js';
+import { POJAZDY } from './kefo.js';
+import { AUTA } from './dzielnica.js';
+import { szyldKina, EKRAN_KINA, LUKSUS, przedmiotLuksus, podlogaLuksus, autoObraz } from './luksus.js';
 export const P = 24;
 const Q = P / 16;
 const plotno = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -123,6 +127,8 @@ function nakrycie(r, w, k) {
     case 'admiral': r(nk, 0, 2 + y, 16, 2); r(nk, 1, 1 + y, 14, 1); r(nk, 3, -1 + y, 10, 2); r(nk, 5, -3 + y, 6, 2); r(z, 0, 3 + y, 16, 1); r(z, 7, 0 + y, 2, 2); r(w.pk || '#f4f0e8', bok ? 5 : 10, -5 + y, 3, 5); r(w.pk || '#f4f0e8', bok ? 4 : 12, -4 + y, 2, 5); break;
     case 'helm': case 'skrzydlaty': r('#aeb7c2', 3, 1 + y, 10, 4); r('#d3dae2', 4, 1 + y, 8, 1); r('#818b97', 3, 4 + y, 10, 1); if (!tyl) r('#aeb7c2', bok ? 11 : 7, 5, bok ? 1 : 2, 3);
       if (w.n === 'helm') { r(d, 7, -3 + y, 2, 4); r(d, 5, -2 + y, 2, 2); } else { r('#aeb7c2', 5, 0 + y, 6, 1); r('#e6ebf0', bok ? 5 : 1, -3 + y, 2, 6); r('#e6ebf0', bok ? 4 : 0, -5 + y, 2, 4); if (!bok) { r('#e6ebf0', 13, -3 + y, 2, 6); r('#e6ebf0', 14, -5 + y, 2, 4); } } break;
+    case 'kask': r(nk, 3, -1, 10, 5); r(nk, 4, -2, 8, 1); r(jasn(nk, 30), 4, -2, 5, 2); r(cien(nk, .75), 3, 4, 10, 1); if (!bok) { r('#2a2d34', 2, 4, 2, 5); r('#2a2d34', 12, 4, 2, 5); } else r('#2a2d34', 5, 4, 3, 5); if (!tyl) r('#7fc4e0', bok ? 9 : 4, 1, bok ? 5 : 8, 2); break;
+    case 'czapka': r(nk, 3, 1, 10, 3); r(nk, 2, -1, 12, 3); r(jasn(nk, 20), 3, -1, 10, 1); r('#f6f2ea', 3, 3, 10, 1); if (!tyl) { r('#17121d', bok ? 8 : 3, 4, bok ? 7 : 10, 1); r(ZLOTO, bok ? 10 : 7, 0, 2, 2); } break;
     case 'poroze': r(nk, 2, 3, 12, 2); r(nk, 4, 0, 8, 3); r(nk, 6, -2, 4, 2); for (const [x, b, sz, h] of [[3, -4, 1, 5], [1, -4, 1, 3], [2, -2, 1, 1], [0, -5, 1, 2], [5, -5, 1, 2], [4, -4, 1, 1], [12, -4, 1, 5], [14, -4, 1, 3], [13, -2, 1, 1], [15, -5, 1, 2], [10, -5, 1, 2], [11, -4, 1, 1]]) r('#c9a878', x, b, sz, h); break;
     case 'spiczasty': r(nk, 1, 3, 14, 2); r(nk, 4, 0, 8, 3); r(nk, 5, -2, 5, 2); r(nk, 6, -4, 3, 2); r(nk, 8, -6, 2, 2); r(nc, 4, 2, 8, 1); break;
     case 'kaptur': case 'maska': case 'mitramaska': r(nk, 3, 0, 10, 3); r(nk, 2, 2, 12, 2); r(jasn(nk, 18), 4, 0, 6, 1); if (tyl) { r(nk, 2, 3, 12, 11); if (w.n === 'mitramaska') mitra(); break; } r(nk, 2, 3, bok ? 6 : 2, 11); if (!bok) r(nk, 12, 3, 2, 11); r(nk, 3, 12, 10, 2);
@@ -220,8 +226,9 @@ function gwardzista(r, k) {
   const x = bok ? 13 : 15; r('#3a3440', x, -7, 1, 30); r('#dfe6ee', x, -11, 1, 4); r('#dfe6ee', x - 1, -9, 3, 2); r(ZLOTO, x - 1, -7, 3, 1); r(C, x - 2, 15, 3, 2);
 }
 // Żołnierz w białej zbroi: pełny hełm z ciemną osłoną oczu, płyty na piersi, ramionach i nogach.
-function pancerz(r, k, f) {
-  const W = '#f5f6f8', S = '#c3c9d2', L = '#8b94a1', D = '#2a2e37', bok = k === 2, tyl = k === 3, a = f === 1 ? 1 : f === 2 ? -1 : 0;
+// Biały pancerz noszą żołnierze, granatowy funkcjonariusze KKOP.
+function pancerz(r, k, f, kolor) {
+  const [W, S, L, D] = kolor === 'kkop' ? ['#2f5596', '#1f3b70', '#c9d6ea', '#141b2b'] : ['#f5f6f8', '#c3c9d2', '#8b94a1', '#2a2e37'], bok = k === 2, tyl = k === 3, a = f === 1 ? 1 : f === 2 ? -1 : 0;
   for (const [x, u] of bok ? [[5 - a, f === 2], [8 + a, f === 1]] : [[4, f === 1], [9, f === 2]]) { const g = u ? 1 : 0; r(D, x, 19, 3, 1); r(W, x, 20 - g, 3, 3); r(S, x, 21 - g, 3, 1); r(L, x, 22 - g, 3, 1); }
   r(W, 4, 12, 8, 7); r(S, 4, 16, 8, 1); r(D, 4, 18, 8, 1); r(S, bok ? 6 : 5, 18, 2, 1); r(S, 9, 18, 2, 1);
   if (tyl) { r(S, 5, 13, 6, 3); r(L, 7, 13, 2, 3); } else if (!bok) { r(L, 7, 13, 2, 3); r('#c02a3e', 9, 13, 1, 2); r(ZLOTO, 10, 13, 1, 2); }
@@ -246,7 +253,8 @@ function paladyn(r, k, f) {
   r('#5a4030', x, -6, 1, 29); r('#e6ebf0', x, -11, 1, 6); r('#aeb7c2', x + 1, -4, 1, 3); r('#dfe6ee', x + 2, -5, 1, 5); r('#ffffff', x + 3, -7, 1, 9); r('#aeb7c2', x - 1, -3, 1, 1); r('#aeb7c2', x - 2, -4, 1, 1); r(G, x - 1, 3, 3, 1); r(C, x - 1, 15, 3, 2);
 }
 const bron = { bbk: ['#5b6472', '#8c97a6'], zolnierz: ['#2f333b', '#6d7683'] };
-function karabin(r, k, [m, j], reka) {
+function karabin(r, k, b, reka) {
+  if (!b) return; const [m, j] = b;
   if (k === 3) { r(m, 13, 5, 2, 8); r(m, 14, 2, 1, 3); r(j, 13, 5, 1, 6); return; }
   // Z boku lufa skierowana w górę, nie w przechodniów.
   if (k === 2) { for (let i = 0; i < 13; i++) { const y = 20 - Math.round(i * .85); r(m, 4 + i, y, 1, i < 3 ? 4 : i > 9 ? 1 : 3); if (i > 2 && i < 10) r(j, 4 + i, y, 1, 1); } r(m, 9, 18, 2, 3); r(reka, 7, 18, 2, 2); r(reka, 11, 14, 2, 2); return; }
@@ -274,13 +282,26 @@ function gremlin(r, w, k, f) {
   else if (!tyl) { r(sc, 5, 8, 2, 1); r(sc, 9, 8, 2, 1); r('#f1ecc4', 4, 9, 3, 2); r('#f1ecc4', 9, 9, 3, 2); r(w.o || CZERN, 5, 9, 2, 2); r(w.o || CZERN, 9, 9, 2, 2); r(sj, 7, 11, 2, 1); r(sc, 6, 13, 4, 1); }
   if (w.p === 'laska') { const x = tyl ? 1 : 14, c = w.pk || '#8a5a30'; r(c, x, 15, 1, 8); r(jasn(c, 30), x, 15, 1, 1); r(c, x - 1, 16, 1, 1); if (bok) { r(uc, 10, 17, 3, 2); r(s, 13, 18, 1, 1); } }
 }
+// Gnom: wzrostem dorównuje gremlinowi, ma spiczastą czapkę, wielki nos i brodę do pasa. Zakrywa twarz chustą, gdy ma pole m.
+function gnom(r, w, k, f) {
+  const s = w.s, sc = cien(s, .8), u = w.u, uc = cien(u, .7), uj = jasn(u, 20), b = w.w, bc = cien(b, .8), n = w.nk, nc = cien(n, .72), nj = jasn(n, 26), bok = k === 2, tyl = k === 3, a = f === 1 ? 1 : 0, e = f === 2 ? 1 : 0;
+  r('#1c1a1e', bok ? 5 + a : 4, 21 - a, 4, 2); r('#1c1a1e', bok ? 8 - a : 8, 21 - e, 4, 2);
+  r(u, 4, 14, 8, 7); r(u, 3, 15, 10, 5); r(uc, 3, 19, 10, 1); r(uj, 4, 14, 1, 4); r('#3a2a1c', 3, 18, 10, 1); r('#c9a24a', bok ? 10 : 7, 18, 2, 1);
+  if (bok) { r(uc, 6 + a - e, 15, 4, 3); r(s, 8 + a - e, 17, 2, 2); } else { r(uc, 1, 15, 3, 3); r(uc, 12, 15, 3, 3); r(s, 1, 18, 2, 1); r(s, 13, 18, 2, 1); for (let i = 0; i < 6; i++) r('#8a6a2a', 4 + i * 1.4 | 0, 14 + (i >> 1), 1, 2); }
+  r(s, 4, 7, 8, 6); r(s, 3, 8, 10, 4); if (!bok) { r(s, 1, 8, 2, 3); r(s, 13, 8, 2, 3); r(sc, 1, 10, 2, 1); r(sc, 13, 10, 2, 1); } else r(sc, 4, 8, 2, 3);
+  if (tyl) { r(b, 4, 8, 8, 5); r(bc, 5, 12, 6, 1); }
+  else if (bok) { r(b, 6, 11, 7, 4); r(b, 7, 15, 5, 2); r(bc, 7, 14, 5, 1); r('#1d1720', 10, 8, 1, 2); r(sc, 12, 9, 3, 2); r(jasn(s, 16), 12, 9, 2, 1); r(b, 9, 7, 3, 1); }
+  else { r(b, 3, 11, 10, 3); r(b, 4, 14, 8, 2); r(b, 6, 16, 4, 2); r(bc, 5, 13, 6, 1); r(bc, 7, 15, 2, 2); r('#1d1720', 5, 8, 2, 2); r('#1d1720', 9, 8, 2, 2); r(b, 4, 7, 3, 1); r(b, 9, 7, 3, 1); r(sc, 7, 9, 2, 3); r(jasn(s, 16), 7, 9, 2, 1); }
+  // Czapka z opadającym czubkiem.
+  r(n, 3, 5, 10, 2); r(nc, 3, 6, 10, 1); r(n, 4, 2, 8, 3); r(n, 5, 0, 6, 2); r(n, 6, -2, 5, 2); r(n, 8, -4, 4, 2); r(nc, 11, -3, 2, 2); r(nj, 5, 2, 1, 3); r(nj, 6, 0, 1, 2);
+}
 // Mała istota siada na poduszce, a przy mównicy staje na podeście, żeby było ją widać zza blatu.
 export const podwyzszenie = (w, n, x, y, siedzi) => w.g !== 'gremlin' ? 0 : siedzi ? 5 : n === 'senat' && x === POKOJE.senat.mownica[0] && y === POKOJE.senat.mownica[1] ? 7 : 0;
 export function postac(w, k, f) {
   const id = JSON.stringify(w) + k + f; let c = pamiec.get(id); if (c) return c;
   if (pamiec.size > 1500) pamiec.clear();
   const s = plotno(SZ, WY), g = s.getContext('2d'), r = rysik(g, 9, 12), kk = k === 1 ? 2 : k;
-  if (w.g === 'gremlin') gremlin(r, w, kk, f); else if (w.g === 'gwardzista') gwardzista(r, kk); else if (w.g === 'paladyn') paladyn(r, kk, f); else if (w.g === 'pancerz') { if (kk === 3) karabin(r, kk, bron[w.kar], w.s); pancerz(r, kk, f); if (kk !== 3) karabin(r, kk, bron[w.kar], w.s); } else {
+  if (w.g === 'gremlin') gremlin(r, w, kk, f); else if (w.g === 'gnom') gnom(r, w, kk, f); else if (w.g === 'gwardzista') gwardzista(r, kk); else if (w.g === 'paladyn') paladyn(r, kk, f); else if (w.g === 'pancerz') { if (kk === 3) karabin(r, kk, bron[w.kar], w.s); pancerz(r, kk, f, w.kolor); if (kk !== 3) karabin(r, kk, bron[w.kar], w.s); } else {
   if (kk === 3 && w.kar) karabin(r, kk, bron[w.kar], w.s);
   if (kk !== 3) { skrzydla(r, w, kk); peleryna(r, w, kk); } else trzyma(r, w, kk);
   cialo(r, w, kk, f); if (kk === 3) { peleryna(r, w, kk); skrzydla(r, w, kk); } glowa(r, w, kk); nakrycie(r, w, kk); if (kk !== 3) trzyma(r, w, kk); if (kk !== 3 && w.kar) karabin(r, kk, bron[w.kar], w.s);
@@ -294,14 +315,21 @@ export function postac(w, k, f) {
   h.drawImage(s, 0, 0); pamiec.set(id, c); return c;
 }
 
-const PALADYN = { g: 'paladyn' }, ZOLNIERZ = { g: 'pancerz', kar: 'zolnierz', s: '#dfe3e9' };
+const PALADYN = { g: 'paladyn' }, ZOLNIERZ = { g: 'pancerz', kar: 'zolnierz', s: '#dfe3e9' }, KKOP = { ...ZOLNIERZ, kolor: 'kkop' };
 // Strażnicy są częścią wystroju; twarze i włosy różnią się zależnie od miejsca.
 export function straznik(rodzaj, x, y) {
+  if (rodzaj === 'kkop') return KKOP;
   const wyb = (l, n) => l[Math.floor(los(x, y, n) * l.length)], s = wyb(['#f0c8a4', '#e0ac82', '#b87c54', '#8a5a3c'], 3), w = wyb(['#2a2024', '#4a3324', '#7a5a38', '#8d8a90'], 5);
   if (rodzaj === 'gwardia') return { g: 'gwardzista' }; if (rodzaj === 'swiatynna') return PALADYN;
   if (rodzaj === 'bbk') return { g: 'czlowiek', s, w, f: wyb(['krotkie', 'krotkie', 'lysy'], 7), st: 'garnitur', u: '#26252d', d: '#0e0d11', ok: 'ciemne', kar: 'bbk' };
+  if (ZALOGA[rodzaj]) return { g: 'czlowiek', s, w, f: wyb(['krotkie', 'krotkie', 'krotkie', 'kok'], 7), ...ZALOGA[rodzaj](wyb) };
   return ZOLNIERZ;
 }
+// Załoga KEFO: oficerowie w granacie, piloci, obsługa techniczna w żółci i agenci Koronnego Wywiadu Wojskowego.
+const ZALOGA = {
+  oficer: w => ({ st: 'mundur', u: '#22365e', d: '#f0c64a', n: w(['czapka', 'czapka', 'czapka', 'brak'], 9), nk: '#182848', z: w(['brak', 'medale', 'medale'], 11), b: w(['brak', 'brak', 'wasy', 'zarost'], 13) }),
+  pilot: w => ({ st: 'mundur', u: '#5c6a4a', d: '#c02a3e', n: w(['kask', 'kask', 'brak'], 9), nk: '#e4e8ec' }), mechanik: () => ({ st: 'mundur', u: '#d8a81e', d: '#2a2d34', n: 'kask', nk: '#e0b438' }), agent: () => ({ st: 'garnitur', u: '#1f222a', d: '#0e0d11', ok: 'ciemne' })
+};
 // Pojazdy widziane z boku, przodem w prawo; y = 0 to dach, koła kończą się na 33.
 function kolo(r, x) { r('#0c0b0f', x - 5, 22, 10, 12); r('#0c0b0f', x - 6, 23, 12, 10); r('#aeb7c2', x - 3, 25, 6, 6); r('#5b6472', x - 1, 27, 2, 2); }
 function limuzyna(r) {
@@ -324,6 +352,14 @@ function radiowoz(r, odbicie) {
   kolo(r, 14); kolo(r, 57);
 }
 
+export function limuzynaObraz(k) { if (wozy['l' + k]) return wozy['l' + k]; const q = plotno(120, 42), g = q.getContext('2d'); if (k === 1) { g.translate(120, 0); g.scale(-1, 1); } limuzyna(rysik(g, 1, 5)); return wozy['l' + k] = q; }
+// Radiowóz w ruchu, z migającymi światłami.
+const wozy = {};
+export function radiowozObraz(k, ms) {
+  const f = Math.floor(ms / 160) % 2, id = k + ':' + f; if (wozy[id]) return wozy[id]; const q = plotno(72, 42), g = q.getContext('2d'); if (k === 1) { g.translate(72, 0); g.scale(-1, 1); } const r = rysik(g, 0, 5); radiowoz(r, k === 1);
+  r(f ? '#7fc4ff' : '#16406e', 26, -3, 7, 4); r(f ? '#6e1a14' : '#ff7a6a', 35, -3, 7, 4); r(f ? '#e6f6ff' : '#ffe6e0', f ? 28 : 37, -3, 3, 2); r(f ? 'rgba(90,170,255,.35)' : 'rgba(255,90,70,.35)', f ? 22 : 31, -5, 15, 8); return wozy[id] = q;
+}
+
 // --- Podłogi ----------------------------------------------------------------
 function podloga(r, f, x, y, p) {
   const l = los(x, y), inna = (i, j) => { const a = x + i, b = y + j; return a < 0 || b < 0 || a >= p.w || b >= p.h || p.podloga[b * p.w + a] !== f; };
@@ -340,14 +376,17 @@ function podloga(r, f, x, y, p) {
     case 'taniec': r((x + y) % 2 ? '#c89a5e' : '#b5854a', 0, 0, 16, 16); r((x + y) % 2 ? '#d6ab70' : '#c4935a', 2, 2, 12, 12); r((x + y) % 2 ? '#c89a5e' : '#b5854a', 5, 5, 6, 6); for (const [i, j, a, b, w, h] of [[-1, 0, 0, 0, 2, 16], [1, 0, 14, 0, 2, 16], [0, -1, 0, 0, 16, 2], [0, 1, 0, 14, 16, 2]]) if (inna(i, j)) r('#7a2436', a, b, w, h); break;
     case 'dywan': dywan('#9e2338', '#b8384a', '#e0b44c'); break;
     case 'dywan2': dywan('#2f5a4c', '#3b6c5b', '#c9a24a'); break;
+    default: podlogaLuksus(r, f, x, y) || podlogaWojskowa(r, f, x, y, inna);
   }
 }
 
 // --- Przedmioty ---------------------------------------------------------------
-const SC = { palac: ['#e3d3b0', '#7a2436'], senat: ['#e9dfc8', '#7a4a2a'], kuluary: ['#e3d3b0', '#7a4a2a'], hol: ['#7d2536', '#5a3a24'], tron: ['#6c1e33', '#5a3a24'], gabinet: ['#2f5345', '#6a4024'], prywatna: ['#7a3044', '#5a3a24'], biblioteka: ['#3f4a3a', '#4a2b17'], sypialnia: ['#4a3560', '#5a3a24'], jadalnia: ['#8a5a3a', '#4a2b17'], rada: ['#34486a', '#6a4024'], katedra: ['#d6cebd', '#8f8674'], trybunal: ['#4a2f3a', '#5f3a22'], premier: ['#e6dcc6', '#6a4024'], wojsko: ['#6f7a5c', '#3f4636'], sluzby: ['#3a4352', '#262c38'], plac: ['#ccc', '#555'], ogrody: ['#ccc', '#555'], balowa: ['#efe3c8', '#8a2a3c'], gospoda: ['#e8d8b4', '#6b4024'], soplicowo: ['#3a404c', '#20242c'] };
+const SC = { palac: ['#e3d3b0', '#7a2436'], senat: ['#e9dfc8', '#7a4a2a'], kuluary: ['#e3d3b0', '#7a4a2a'], hol: ['#7d2536', '#5a3a24'], tron: ['#6c1e33', '#5a3a24'], gabinet: ['#2f5345', '#6a4024'], prywatna: ['#7a3044', '#5a3a24'], biblioteka: ['#3f4a3a', '#4a2b17'], sypialnia: ['#4a3560', '#5a3a24'], jadalnia: ['#8a5a3a', '#4a2b17'], rada: ['#34486a', '#6a4024'], katedra: ['#d6cebd', '#8f8674'], trybunal: ['#4a2f3a', '#5f3a22'], sadnajwyzszy: ['#2f3a5c', '#5a3a24'], trybadm: ['#2c5148', '#5f3a22'], premier: ['#e6dcc6', '#6a4024'], wojsko: ['#6f7a5c', '#3f4636'], sluzby: ['#3a4352', '#262c38'], plac: ['#ccc', '#555'], ogrody: ['#ccc', '#555'], balowa: ['#efe3c8', '#8a2a3c'], gospoda: ['#e8d8b4', '#6b4024'], soplicowo: ['#3a404c', '#20242c'], kefo: ['#8b95a4', '#24365c'], duma: ['#5c6675', '#2b3340'], galeria: ['#e9e2d4', '#8a7a62'], restauracja: ['#2f4038', '#5a3a24'], spa: ['#dcecea', '#4a8088'], zosia: ['#e8d4d0', '#8a5a60'], willa1: ['#cdd6c4', '#4a5a4c'], willa2: ['#eed9a8', '#7a4a2a'], willa3: ['#d8dde2', '#4a5560'], willa4: ['#e6c0c0', '#7a3a4a'], kino: ['#7a2432', '#3a1a20'] };
 function przedmiot(r, o, k, n, c, ox, oy, s = {}) {
-  const [sc, boaz] = SC[POKOJE[n].styl || n], T = '#6b4024', TJ = '#8d5a33', TC = '#4a2b17', Z = '#d8ac4a', ZC = '#a47a26';
+  const [sc, boaz] = SC[POKOJE[n].styl || n] || SC.plac, T = '#6b4024', TJ = '#8d5a33', TC = '#4a2b17', Z = '#d8ac4a', ZC = '#a47a26';
   const sciana = () => { r(sc, 0, -16, 16, 22); r(cien(sc, .9), 0, -16, 1, 22); r(cien(sc, .8), 0, -16, 16, 2); r(Z, 0, 4, 16, 1); r(boaz, 0, 5, 16, 11); r(cien(boaz, 1.2), 2, 7, 12, 6); r(cien(boaz, .7), 0, 14, 16, 2); };
+  if (WOJSKOWE.has(o)) return przedmiotWojskowy(r, o, k, s, sciana);
+  if (LUKSUS.has(o)) return przedmiotLuksus(r, o, k, s);
   if (NOWE.has(o)) return nowyPrzedmiot(r, o, k, s, sciana);
   switch (o) {
     case 'sciana': if (k) { r('#2c2230', 0, 0, 16, 16); r('#3d3042', 1, 1, 14, 14); } else if (s.y) sciana(); break;
@@ -356,7 +395,8 @@ function przedmiot(r, o, k, n, c, ox, oy, s = {}) {
     case 'tablica': { sciana(); r('#1a2320', 0, -13, 16, 16); r(Z, 0, -14, 16, 1); r(Z, 0, 3, 16, 1); for (let i = 0; i < 3; i++) r(['#6fcf7a', '#e0685f', '#e0c060'][i], 3, -10 + i * 4, 4 + (s.x * 3 + i * 5) % 9, 2); break; }
     case 'mapa': sciana(); r('#e3cf9c', 0, -13, 16, 15); r('#86a86a', (s.x * 5) % 7, -10, 8, 5); r('#6f9cb8', 6 - s.x % 4, -4, 7, 4); r(TC, 0, -14, 16, 1); r(TC, 0, 2, 16, 1); break;
     case 'kominek': sciana(); r('#b9b0a2', 0, -4, 16, 20); r('#d2cabd', -1, -5, 18, 2); r('#1d1720', 3, 2, 10, 14); r('#e8742c', 5, 9, 6, 6); r('#f6c84a', 7, 11, 2, 4); break;
-    case 'drzwi': if (n === 'plac') break; if (n === 'ogrody') { r('#8d8578', 0, 0, 16, 16); r('#b8ae9c', 1, 1, 14, 6); r('#a09684', 1, 9, 14, 6); r(Z, 0, 0, 16, 1); break; } if (s.y <= 1) { sciana(); r(TC, 0, -13, 16, 29); r(T, 1, -11, 14, 27); r(TJ, 3, -9, 4, 10); r(TJ, 9, -9, 4, 10); r(TJ, 3, 4, 10, 9); r(Z, s.x % 2 ? 2 : 12, 3, 2, 2); } else { r('#9e2338', 0, 0, 16, 16); r(Z, 0, 0, 16, 1); r(Z, 0, 15, 16, 1); r('#b8384a', 4, 5, 8, 6); } break;
+    case 'drzwi': if (POKOJE[n].ulica) break; if (n === 'ogrody') { r('#8d8578', 0, 0, 16, 16); r('#b8ae9c', 1, 1, 14, 6); r('#a09684', 1, 9, 14, 6); r(Z, 0, 0, 16, 1); break; } if (s.y <= 1) { sciana(); r(TC, 0, -13, 16, 29); r(T, 1, -11, 14, 27); r(TJ, 3, -9, 4, 10); r(TJ, 9, -9, 4, 10); r(TJ, 3, 4, 10, 9); r(Z, s.x % 2 ? 2 : 12, 3, 2, 2); } else { r('#9e2338', 0, 0, 16, 16); r(Z, 0, 0, 16, 1); r(Z, 0, 15, 16, 1); r('#b8384a', 4, 5, 8, 6); } break;
+    case 'narady': sciana(); r(TC, -1, -15, 18, 31); r(T, 1, -13, 14, 29); r(TJ, 3, -11, 10, 10); r(TJ, 3, 2, 10, 12); r(TC, 5, -9, 6, 6); r(TC, 5, 4, 6, 8); r(Z, 12, 0, 2, 3); r(Z, -1, -16, 18, 1); break;
     case 'kolumna': r('rgba(20,10,25,.25)', -1, 11, 18, 5); r('#b9b0a2', 0, 9, 16, 6); r('#e6e0d6', 3, -22, 10, 32); r('#f6f2ea', 4, -22, 3, 32); r('#c2b9aa', 11, -22, 2, 32); r('#d2cabd', 1, -27, 14, 5); r(Z, 1, -23, 14, 1); r('#d2cabd', 1, 8, 14, 3); break;
     case 'drzewo': r('rgba(20,30,15,.3)', -2, 11, 20, 5); r('#5c3b22', 6, 2, 4, 12); r('#3a6a35', -2, -16, 20, 16); r('#3a6a35', 1, -21, 14, 24); r('#4f8743', 0, -16, 13, 11); r('#4f8743', 3, -20, 9, 5); r('#6ba556', 3, -15, 5, 4); r('#2e562b', 10, -4, 6, 4); break;
     case 'krzak': r('#3a6a35', 1, 3, 14, 11); r('#4f8743', 2, 2, 10, 7); r('#d9607a', 4, 5, 2, 2); r('#f3e6a0', 10, 8, 2, 2); r('#d9607a', 7, 10, 2, 2); break;
@@ -371,10 +411,10 @@ function przedmiot(r, o, k, n, c, ox, oy, s = {}) {
     case 'swiecznik': r('rgba(20,10,25,.25)', 3, 12, 10, 3); r(ZC, 7, -8, 2, 20); r(Z, 5, 11, 6, 2); r(Z, 2, -9, 12, 2); for (const x of [2, 7, 12]) { r('#f6f2ea', x, -14, 2, 5); r('#ffb84a', x, -17, 2, 3); r('#fff6cf', x, -16, 1, 1); } break;
     case 'choragiew': r(ZC, 7, -30, 2, 44); r(Z, 6, -32, 4, 3); r('#9e2338', 1, -28, 14, 27); r(Z, 1, -28, 14, 1); r('#e0b44c', 8, -27, 6, 25); r('#9e2338', 1, -1, 4, 3); r('#e0b44c', 11, -1, 4, 3); r('#2c2a33', 5, -19, 6, 7); r('#2c2a33', 4, -21, 3, 3); break;
     case 'mownica': r('rgba(20,10,25,.25)', -1, 12, 18, 4); r(T, 1, -6, 14, 20); r(TJ, 0, -9, 16, 5); r(TC, 3, -1, 10, 12); r(Z, 6, 2, 4, 5); r('#1d1720', 12, -15, 1, 7); r('#1d1720', 11, -16, 3, 2); r('#f6f2ea', 4, -9, 6, 3); break;
-    case 'prezydium': r(T, 0, -4, 16, 19); r(TJ, 0, -5, 16, 6); r(TC, 2, 4, 12, 8); r(Z, 0, 1, 16, 1); if (s.x % 2) { r('#f6f2ea', 4, -4, 6, 4); } if (s.x === (n === 'trybunal' ? 18 : 25)) { r(TC, 5, -8, 6, 4); r(Z, 7, -8, 1, 4); r(TC, 10, -6, 5, 1); } break;
+    case 'prezydium': r(T, 0, -4, 16, 19); r(TJ, 0, -5, 16, 6); r(TC, 2, 4, 12, 8); r(Z, 0, 1, 16, 1); if (s.x % 2) { r('#f6f2ea', 4, -4, 6, 4); } if (s.x === (n === 'trybunal' || POKOJE[n].sad ? 18 : 25)) { r(TC, 5, -8, 6, 4); r(Z, 7, -8, 1, 4); r(TC, 10, -6, 5, 1); } break;
     case 'tron': { const b = n === 'tron' && !k, h = b ? 34 : 24; r('rgba(20,10,25,.25)', -1, 12, 18, 4); r(Z, 0, 12 - h, 16, h); r('#9e2338', 2, 15 - h, 12, h - 10); r('#b8384a', 4, 17 - h, 4, h - 16); r(ZC, 0, 11, 16, 4); r('#b8384a', 2, 4, 12, 7); if (b) { r(Z, 3, 9 - h, 2, 3); r(Z, 11, 9 - h, 2, 3); r(Z, 6, 6 - h, 4, 6); r('#7fd0e8', 7, 8 - h, 2, 2); } break; }
     case 'krzeslo': if (k === 0) { r(T, 3, -8, 10, 22); r('#9e2338', 4, -6, 8, 9); } else if (k === 3) { r(T, 3, 3, 10, 9); } else { r(T, k === 2 ? 2 : 12, -7, 2, 20); r(T, 3, 4, 10, 9); } r('#9e2338', 4, 5, 8, 5); break;
-    case 'lawka': case 'kanapa': { const m = o === 'kanapa' ? ['#7a2436', '#9e3a4c'] : [T, TJ]; if (k === 3) { r(m[1], 0, 3, 16, 8); r(m[0], 0, 10, 16, 3); } else { r(m[0], k === 2 ? 1 : 12, -5, 3, 21); r(m[1], k === 2 ? 4 : 2, 0, 10, 15); r(m[0], 2, 14, 12, 2); } break; }
+    case 'lawka': case 'kanapa': { const m = o === 'kanapa' ? ['#7a2436', '#9e3a4c'] : [T, TJ]; if (k === 3) { r(m[1], 0, 3, 16, 8); r(m[0], 0, 10, 16, 3); if (n === 'kinosala') { r('#4a1420', 0, 1, 2, 13); r('#4a1420', 14, 1, 2, 13); r('#b84a5c', 3, 3, 10, 1); r(Z, 7, 11, 2, 1); } } else { r(m[0], k === 2 ? 1 : 12, -5, 3, 21); r(m[1], k === 2 ? 4 : 2, 0, 10, 15); r(m[0], 2, 14, 12, 2); } break; }
     case 'pulpit': { const l = k === 1, b = l ? 0 : 11; r(TC, l ? 13 : 0, -5, 3, 20); r(T, l ? 13 : 1, -5, 2, 19); r(TC, b, -4, 5, 20); r(TJ, b, -4, 5, 17); r(Z, l ? 4 : 11, -4, 1, 17); break; }
     case 'lawa':
       if (k !== 3) { const l = k === 1, b = l ? 0 : 11; r('#2f5a4c', 2, 3, 12, 11); r(TC, l ? 13 : 0, -5, 3, 20); r(T, l ? 13 : 1, -5, 2, 19); r(TC, b, -4, 5, 20); r(TJ, b, -4, 5, 17); r(Z, l ? 4 : 11, -4, 1, 17); r('#f6f2ea', b + 1, 1 + s.y % 3, 3, 5); break; }
@@ -490,6 +530,23 @@ function fasada(c, k, x, y) {
     r('#efe8d8', 70, 22, 84, 64); r('#cfc5b0', 70, 34, 84, 2); r(Z, 70, 22, 84, 1); for (let i = 0; i < 17; i++) r(i > 2 && i < 13 ? '#b8ad98' : '#efe8d8', 70 + i * 2.5, 21 - i, 84 - i * 5, 1.2); for (let i = 0; i < 17; i++) { r('#fffaf0', 68 + i * 2.5, 21 - i, 5, 1.5); r('#fffaf0', 151 - i * 2.5, 21 - i, 5, 1.5); }
     for (const a of [73, 84, 133, 144]) { r('#fffaf0', a, 38, 7, 50); r('#cfc5b0', a + 5, 38, 2, 50); r('#efe8d8', a - 1, 36, 9, 2); r('#efe8d8', a - 1, 86, 9, 2); }
     r(Z, 111, -14, 2, 18); r(Z, 98, -11, 28, 2); for (const a of [98, 124]) { r(Z, a, -9, 1, 6); r(Z, a - 5, -3, 12, 1); r(ZLOTO, a - 4, -2, 10, 2); } r(Z, 109, -16, 6, 2); r('#7a2436', 92, 42, 40, 9); r(Z, 92, 42, 40, 1); r(Z, 92, 50, 40, 1); for (let i = 0; i < 7; i++) r('#f0dca0', 97 + i * 4.5, 45, 3, 3);
+  } else if (k === 'ksn' || k === 'kta') {
+    // Sąd Najwyższy: biały gmach z niebieską kopułą. Trybunał Administracyjny: piaskowiec, zielony dach i wieża z zegarem.
+    const N = k === 'ksn', M = N ? '#e4e2dc' : '#d8c39a', MJ = N ? '#f7f5ef' : '#ead9b4', MC = N ? '#bdb9b0' : '#b39c70', D = N ? '#34507f' : '#3f6a58', DJ = N ? '#4c6ca3' : '#56866f', F = N ? '#24406e' : '#7a2436';
+    r('#7d7568', 0, 90, 224, 6); r(MC, 6, 86, 212, 5); r(M, 10, 36, 204, 50); r(MJ, 10, 36, 204, 2); r(D, 6, 28, 212, 8); r(DJ, 6, 28, 212, 2);
+    for (let i = 0; i < 4; i++) for (const a of [17, 157]) for (const b of [43, 65]) { r(MJ, a + i * 13 - 1, b - 2, 11, 18); r('#3f5068', a + i * 13, b, 9, 15); r('#8fb0c2', a + i * 13, b, 4, 6); r(MJ, a + i * 13 + 4, b, 1, 15); }
+    for (const a of [12, 66, 150, 206]) { r(MJ, a, 36, 4, 50); r(MC, a + 3, 36, 1, 50); }
+    r(MJ, 72, 22, 80, 64); r(MC, 72, 35, 80, 2); for (const a of [75, 86, 131, 142]) { r('#fffaf0', a, 40, 7, 46); r(MC, a + 5, 40, 2, 46); r(MJ, a - 1, 37, 9, 3); r(MJ, a - 1, 86, 9, 2); }
+    if (N) {
+      r(MJ, 84, 12, 56, 11); for (let i = 0; i < 7; i++) { r('#3f5068', 88 + i * 7.2, 14, 4, 7); r('#8fb0c2', 88 + i * 7.2, 14, 2, 3); }
+      for (let i = 0; i < 24; i++) { const s = Math.round(Math.sqrt(1 - (i / 24) ** 2) * 29); r(i % 8 === 7 ? Z : D, 112 - s, 11 - i, s * 2, 1); r(DJ, 112 - Math.round(s * .7), 11 - i, 4, 1); } r(Z, 84, 11, 56, 1); r(Z, 109, -17, 6, 4); r(Z, 111, -24, 2, 8);
+    } else {
+      for (let i = 0; i < 12; i++) r(i > 1 && i < 9 ? M : MJ, 72 + i * 3, 21 - i, 80 - i * 6, 1.2); r(M, 98, -10, 28, 30); r(MJ, 98, -10, 3, 30); r(MC, 123, -10, 3, 30); for (let i = 0; i < 11; i++) r(i % 5 === 4 ? DJ : D, 95 + i * 1.6, -11 - i, 34 - i * 3.2, 1.2); r(Z, 111, -28, 2, 7);
+      r(Z, 104, -6, 16, 16); r('#fffaf0', 105, -5, 14, 14); r('#2a2030', 111, -3, 2, 6); r('#2a2030', 112, 2, 5, 1); for (const [a, b] of [[111, -5], [111, 8], [105, 2], [118, 2]]) r('#7a2436', a, b, 1, 1);
+    }
+    r(F, 90, 44, 44, 11); r(Z, 90, 44, 44, 1); r(Z, 90, 54, 44, 1); const L = { K: ['101', '101', '110', '101', '101'], S: ['111', '100', '111', '001', '111'], N: ['101', '111', '111', '111', '101'], T: ['111', '010', '010', '010', '010'], A: ['010', '101', '111', '101', '101'] };
+    [...(N ? 'KSN' : 'KTA')].forEach((z, i) => L[z].forEach((l, b) => [...l].forEach((v, a) => { if (v === '1') r('#ffe9b0', 104 + i * 6 + a, 47 + b, 1, 1); })));
+    for (const a of [60, 162]) { r(Z, a, 20, 1.5, 36); r('#d4252f', a + 1.5, 21, 7, 11); r('#eda22e', a + 8.5, 21, 7, 11); }
   }
   r('#2c1a10', 94, 62, 36, 34); r('#5a3a24', 96, 64, 32, 32); r('#2c1a10', 111, 64, 2, 32); for (const a of [98, 115]) { r('#8d5a33', a, 67, 11, 11); r('#8d5a33', a, 81, 11, 12); } r(Z, 108, 80, 2, 2); r(Z, 114, 80, 2, 2);
   if (k === 'senat' && herby.korona?.width) c.drawImage(herby.korona, x + 152, y + 56, 33, 34);
@@ -499,8 +556,12 @@ function fasada(c, k, x, y) {
 const gotowe = {};
 export function scena(n) {
   if (gotowe[n]) return gotowe[n];
-  const p = POKOJE[n], tlo = plotno(p.w * P, p.h * P), c = tlo.getContext('2d'), rzeczy = [], telebimy = [], NISKIE = new Set(['sciana', 'okno', 'obraz', 'tablica', 'mapa', 'kominek', 'drzwi', 'fasada', 'witraz', 'ekran', ...NA_SCIANIE]), tablice = [];
+  const p = POKOJE[n], tlo = plotno(p.w * P, p.h * P), c = tlo.getContext('2d'), rzeczy = [], telebimy = [], NISKIE = new Set(['sciana', 'okno', 'obraz', 'tablica', 'mapa', 'kominek', 'drzwi', 'narady', 'fasada', 'witraz', 'ekran', 'iluminator', 'afisz', ...NA_SCIANIE]), tablice = [];
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) podloga(rysikP(c, x * P, y * P), p.podloga[y * p.w + x], x, y, p);
+  PODKLADY[n]?.(c);
+  // Maszyny leżą płasko na płycie, więc postacie zawsze są przed nimi. Samolot transportowy odlatuje, dlatego ma znacznik.
+  for (const m of p.maszyny || []) { const s = maszyna(m.co), x = m.x * P, y = m.y * P; if (m.co !== 'transportowiec') { c.save(); c.globalAlpha = .3; c.filter = 'brightness(0)'; c.drawImage(s, x + 6, y + 8); c.restore(); } rzeczy.push({ c: s, x, y, z: y, ...(m.co === 'transportowiec' && { ruchome: 'samolot' }) }); }
+  const konwoj = (x, y) => p.konwoj && y === p.konwoj[2] && x >= p.konwoj[0] && x <= p.konwoj[1] ? { ruchome: 'konwoj' } : {};
   if (p.godlo && herby.korona?.width) { const [x, y] = p.godlo.map(v => Math.round(v * P)); c.fillStyle = '#c9a24a'; c.beginPath(); c.arc(x, y, 38, 0, 7); c.fill(); c.fillStyle = '#7d1c2e'; c.beginPath(); c.arc(x, y, 36, 0, 7); c.fill(); c.drawImage(herby.korona, x - 21, y - 22); }
   // Kolorowe światło witraży na posadzce katedry.
   if (n === 'katedra') for (const [i, x] of [2, 8, 22, 28].entries()) { c.fillStyle = ['rgba(224,138,44,.13)', 'rgba(63,127,214,.11)', 'rgba(192,57,43,.11)', 'rgba(47,154,82,.12)'][i]; for (let j = 0; j < 60; j++) c.fillRect(Math.round(x * P + (x < 15 ? j : -j) * 1.4), 2 * P + j * 4, P, 4); }
@@ -508,28 +569,30 @@ export function scena(n) {
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
     const o = obiekt(p, x, y); if (!o) continue;
     const s = { x, y, lewy: obiekt(p, x - 1, y)?.o !== o.o, prawy: obiekt(p, x + 1, y)?.o !== o.o, gora: obiekt(p, x, y - 1)?.o !== o.o, dol: obiekt(p, x, y + 1)?.o !== o.o, pierwszy: !widziane.has(o.o), nr: 0 }; while (obiekt(p, x - 1 - s.nr, y)?.o === o.o) s.nr++;
-    if (o.o === 'fasada') { if (!widziane.has(o.k)) { widziane.add(o.k); fasada(c, o.k, x * P, y * P); } continue; }
-    if (o.o === 'npc') continue;
+    if (o.o === 'fasada') { if (!widziane.has(o.k)) { widziane.add(o.k); GMACHY[o.k] ? gmachWojskowy(c, o.k, x * P, y * P, herby.korona) : fasada(c, o.k, x * P, y * P); } continue; }
+    if (o.o === 'npc' || o.o === 'blok') continue;
+    if (AUTA[o.o]) { if (s.lewy) rzeczy.push({ c: autoObraz(o.o, o.k, x), x: x * P, y: (y + 1) * P - 45, z: (y + 1) * P }); continue; }
+    if (POJAZDY[o.o]) { if (s.lewy) rzeczy.push({ c: pojazdBok(o.o, o.k), x: x * P, y: (y + 1) * P - 45, z: (y + 1) * P, ...konwoj(x, y) }); continue; }
     if (o.o === 'telebim') {
       // Obraz dorysowuje tv.js. W sali telebim wisi na ścianie, na placu stoi na nogach.
-      if (y === 1) przedmiot(rysikP(c, x * P, y * P), 'sciana', 0, n, c, 0, 0, s); if (!s.lewy) continue; let w = 1; while (obiekt(p, x + w, y)?.o === 'telebim') w++; const sz = w * P, wys = Math.round((sz - 6) * 9 / 16), a = x * P, b = y === 1 ? 2 : (y + 1) * P - 14 - wys, q = plotno(sz, wys + 6 + (y === 1 ? 0 : 14)), h = q.getContext('2d');
-      const k = (kk, i, j, sw, sh) => { h.fillStyle = kk; h.fillRect(i, j, sw, sh); }; if (y !== 1) for (const i of [sz * .2, sz * .8 - 8]) { k('#1d1720', i - 1, wys, 10, 20); k('#5c6880', i, wys, 8, 18); k('#3a4456', i + 5, wys, 3, 18); } k('#1d1720', 0, 0, sz, wys + 6); k('#d8ac4a', 1, 1, sz - 2, 1); k('#0c0f16', 3, 3, sz - 6, wys);
-      if (y !== 1) { c.fillStyle = 'rgba(20,10,25,.25)'; c.fillRect(a + 8, (y + 1) * P - 5, sz - 16, 6); } telebimy.push([a + 3, b + 3, sz - 6, wys]); rzeczy.push({ c: q, x: a, y: b, z: y === 1 ? 0 : (y + 1) * P, ekran: telebimy.length - 1 }); continue;
+      const wisi = y === 1 || obiekt(p, x, y + 1)?.o === 'fasada'; if (y === 1) przedmiot(rysikP(c, x * P, y * P), 'sciana', 0, n, c, 0, 0, s); if (!s.lewy) continue; let w = 1; while (obiekt(p, x + w, y)?.o === 'telebim') w++; const sz = w * P, wys = Math.round((sz - 6) * 9 / 16), a = x * P, b = y === 1 ? 2 : (y + 1) * P - (wisi ? 6 : 14) - wys, q = plotno(sz, wys + 6 + (wisi ? 0 : 14)), h = q.getContext('2d');
+      const k = (kk, i, j, sw, sh) => { h.fillStyle = kk; h.fillRect(i, j, sw, sh); }; if (!wisi) for (const i of [sz * .2, sz * .8 - 8]) { k('#1d1720', i - 1, wys, 10, 20); k('#5c6880', i, wys, 8, 18); k('#3a4456', i + 5, wys, 3, 18); } k('#1d1720', 0, 0, sz, wys + 6); k('#d8ac4a', 1, 1, sz - 2, 1); k('#0c0f16', 3, 3, sz - 6, wys);
+      if (!wisi) { c.fillStyle = 'rgba(20,10,25,.25)'; c.fillRect(a + 8, (y + 1) * P - 5, sz - 16, 6); } telebimy.push([a + 3, b + 3, sz - 6, wys]); rzeczy.push({ c: q, x: a, y: b, z: wisi ? 0 : (y + 1) * P, ekran: telebimy.length - 1 }); continue;
     }
     widziane.add(o.o); if ((o.o === 'logo' || o.o === 'szyld') && s.lewy) tablice.push([o.o, x, y]);
     if (NISKIE.has(o.o)) { przedmiot(rysikP(c, x * P, y * P), o.o, o.k, n, c, 0, 0, s); continue; }
-    if (o.o === 'straz') { const g = postac(straznik(o.k.slice(0, -1), x, y), +o.k.slice(-1), 0), sx = x * P + (P - SZ) / 2; c.fillStyle = 'rgba(20,10,25,.28)'; c.fillRect(sx + 8, (y + 1) * P - 4, 18, 3); rzeczy.push({ c: g, x: sx, y: (y + 1) * P - WY - 2, z: (y + 1) * P }); continue; }
+    if (o.o === 'straz') { const g = postac(straznik(o.k.slice(0, -1), x, y), +o.k.slice(-1), 0), sx = x * P + (P - SZ) / 2; const cs = plotno(18, 3), cg = cs.getContext('2d'); cg.fillStyle = 'rgba(20,10,25,.28)'; cg.fillRect(0, 0, 18, 3); rzeczy.push({ straz: true, c: cs, x: sx + 8, y: (y + 1) * P - 4, z: (y + 1) * P }, { straz: true, c: g, x: sx, y: (y + 1) * P - WY - 2, z: (y + 1) * P }); continue; }
     if (o.o === 'muzyk') {
       const q = plotno(SZ, WY), h = q.getContext('2d'), sx = x * P + (P - SZ) / 2; h.drawImage(postac({ g: ['czlowiek', 'sowa', 'zaba', 'elf', 'kot'][o.k], s: ['#e8b98f', '#b08a5e', '#6fae5a', '#f0c8a4', '#4a4650'][o.k], w: ['#4a3020', '#f0e4cc', '#e6efb0', '#d8b04a', '#f6f2ea'][o.k], st: 'garnitur', u: '#2a2434', d: '#c02a3e' }, o.k === 4 ? 1 : 0, 0), 0, 0); instrument(h, o.k);
       c.fillStyle = 'rgba(20,10,25,.28)'; c.fillRect(sx + 8, (y + 1) * P - 4, 18, 3); rzeczy.push({ c: q, x: sx, y: (y + 1) * P - WY - 2, z: (y + 1) * P }); continue;
     }
     if (DUZE[o.o]) {
       if (!s.lewy || !s.gora) continue; const { w, h, gora, maluj } = DUZE[o.o], q = plotno(w * P + 24, h * P + gora + 14), k = q.getContext('2d'); k.translate(12, gora);
-      maluj((kk, a, b, sz = 1, wy = 1) => { k.fillStyle = kk; k.fillRect(a, b, sz, wy); }, k); rzeczy.push({ c: q, x: x * P - 12, y: y * P - gora, z: (y + h) * P }); continue;
+      maluj((kk, a, b, sz = 1, wy = 1) => { k.fillStyle = kk; k.fillRect(a, b, sz, wy); }, k); rzeczy.push({ c: q, x: x * P - 12, y: y * P - gora, z: (y + h) * P, ...(o.o === 'ekrankino' && { kino: [x * P + EKRAN_KINA[0], y * P + EKRAN_KINA[1], EKRAN_KINA[2], EKRAN_KINA[3]] }) }); continue;
     }
     if (o.o === 'limuzyna' || o.o === 'radiowoz') {
       if (!s.lewy) continue; const dl = o.o === 'limuzyna' ? 120 : 72, q = plotno(dl, 42), g = q.getContext('2d'); if (o.k === 1) { g.translate(dl, 0); g.scale(-1, 1); }
-      (o.o === 'limuzyna' ? limuzyna : radiowoz)(rysik(g, o.o === 'limuzyna' ? 1 : 0, 5), o.k === 1); rzeczy.push({ c: q, x: x * P, y: (y + 1) * P - 42, z: (y + 1) * P }); continue;
+      (o.o === 'limuzyna' ? limuzyna : radiowoz)(rysik(g, o.o === 'limuzyna' ? 1 : 0, 5), o.k === 1); rzeczy.push({ c: q, x: x * P, y: (y + 1) * P - 42, z: (y + 1) * P, ...konwoj(x, y) }); continue;
     }
     if (o.o === 'loze') {
       // Łoże z baldachimem: trzy pola na trzy.
@@ -567,7 +630,7 @@ export function patrole(n) {
     const odc = trasa.map(([x, y], i) => { const [a, b] = trasa[(i + 1) % trasa.length]; return [x, y, Math.sign(a - x), Math.sign(b - y), Math.abs(a - x) + Math.abs(b - y)]; }), dlugosc = odc.reduce((s, o) => s + o[4], 0);
     return miejsca.map(m => { let d = (teraz + m * dlugosc) % dlugosc; const krok = Math.floor(d * 2) % 2; let i = 0; while (d >= odc[i][4]) d -= odc[i++][4]; const [x, y, a, b] = odc[i];
       if (kto === 'smok') return { duzy: smok(a ? (a < 0 ? 1 : 2) : b < 0 ? 3 : 0, Math.floor(teraz * 1.2) % 2, !!a && teraz % 38 < 2.2), smok: SMOK, x: (x + a * d) * P, y: (y + b * d) * P, z: (y + b * d + 1) * P };
-      return { obraz: postac(kto === 'swiatynna' ? PALADYN : ZOLNIERZ, a ? (a < 0 ? 1 : 2) : b < 0 ? 3 : 0, 1 + krok), krok, x: (x + a * d) * P, y: (y + b * d) * P, z: (y + b * d + 1) * P }; });
+      return { obraz: postac(kto === 'swiatynna' ? PALADYN : kto === 'kkop' ? KKOP : ZALOGA[kto] ? straznik(kto, trasa[0][0] + Math.round(m * 90), trasa[0][1]) : ZOLNIERZ, a ? (a < 0 ? 1 : 2) : b < 0 ? 3 : 0, 1 + krok), krok, x: (x + a * d) * P, y: (y + b * d) * P, z: (y + b * d + 1) * P }; });
   });
 }
 export function gest(c, g, x, y, z) {
@@ -592,7 +655,7 @@ function maska(n) {
   const ciemno = plotno(p.w * M, p.h * M), cieplo = plotno(p.w * M, p.h * M), a = ciemno.getContext('2d'), b = cieplo.getContext('2d'), okna = [];
   a.fillStyle = 'rgba(12,16,52,.68)'; a.fillRect(0, 0, ciemno.width, ciemno.height); a.globalCompositeOperation = 'destination-out';
   const swiatlo = (x, y, r, moc = 1, kol = '255,190,90') => { for (const [g, c, m] of [[a, '0,0,0', moc], [b, kol, moc * .2]]) { const q = g.createRadialGradient(x * M, y * M, 0, x * M, y * M, r * M); q.addColorStop(0, `rgba(${c},${m})`); q.addColorStop(.45, `rgba(${c},${m * .55})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect((x - r) * M, (y - r) * M, 2 * r * M, 2 * r * M); } };
-  const S = { latarnia: [-.7, 3.6], plomien: [-.5, 4.5, 1, '255,150,60'] };
+  const S = { latarnia: [-.7, 3.6], lampa: [-.3, 7, 1, '225,235,255'], filar: [-.9, 2.6, .9], plomien: [-.5, 4.5, 1, '255,150,60'] };
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
     const o = obiekt(p, x, y); if (!o) continue; if (o.o === 'okno') okna.push([x, y]);
     if (S[o.o]) { const [dy, r, moc, kol] = S[o.o]; swiatlo(x + .5, y + .5 + dy, r, moc, kol); }
@@ -607,9 +670,12 @@ export function rysujNoc(c, n) {
   const q = noc(); if (!q) return; const p = POKOJE[n], { ciemno, cieplo, okna, dwor } = maska(n), t = Date.now() / 1000;
   c.save(); c.globalAlpha = q; for (const [x, y] of okna) { const r = rysikP(c, x * P, y * P); r('rgba(14,20,58,.82)', 3, -13, 10, 16); for (let i = 0; i < 3; i++) r('#f6f2d8', 4 + Math.floor(los(x, y, i) * 8), -12 + Math.floor(los(y, x, i) * 12), 1, 1); }
   if (!dwor) return c.restore();
+  // Niebo wokół okrętu sięga poza mapę.
+  if (p.niebo) { const w = p.w * P, h = p.h * P, z = 4000; c.fillStyle = 'rgba(12,16,52,.68)'; c.fillRect(-z, -z, w + 2 * z, z); c.fillRect(-z, h, w + 2 * z, z); c.fillRect(-z, 0, z, h); c.fillRect(w, 0, z, h); }
   c.drawImage(ciemno, 0, 0, p.w * P, p.h * P); c.globalCompositeOperation = 'lighter'; c.drawImage(cieplo, 0, 0, p.w * P, p.h * P); c.globalCompositeOperation = 'source-over';
+  if (n === 'dzielnica') { c.save(); c.translate(30 * P, 67 * P); szyldKina((k, x, y, w, h) => { c.fillStyle = k; c.fillRect(x, y, w, h); }, Math.floor(t * 2) % 2); c.restore(); }
   // Świetliki w ogrodach.
-  if (p.dwor) for (let i = 0; i < 26; i++) { const b = Math.sin(t * 1.4 + i * 2.1); if (b < 0) continue; c.globalAlpha = q * b; c.fillStyle = '#e8ff8a'; c.fillRect((los(i, 3) * 42 + 2 + Math.sin(t * .3 + i) * 1.4) * P, (los(i, 7) * 29 + 2 + Math.cos(t * .37 + i * 1.3) * 1.1) * P, 2, 2); }
+  if (n === 'ogrody') for (let i = 0; i < 26; i++) { const b = Math.sin(t * 1.4 + i * 2.1); if (b < 0) continue; c.globalAlpha = q * b; c.fillStyle = '#e8ff8a'; c.fillRect((los(i, 3) * 42 + 2 + Math.sin(t * .3 + i) * 1.4) * P, (los(i, 7) * 29 + 2 + Math.cos(t * .37 + i * 1.3) * 1.1) * P, 2, 2); }
   c.restore();
 }
 // Nuty unoszące się nad muzykami.

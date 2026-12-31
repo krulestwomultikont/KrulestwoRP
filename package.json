@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node ../KoronaLegal/node_modules/wrangler/bin/wrangler.js dev --port 8790",
+    "dev": "node ../KoronaLegal/node_modules/wrangler/bin/wrangler.js dev --config wrangler.lokalny.jsonc --port 8790",
+    "nagrania": "node narzedzia/nagrania.mjs",
     "test": "node narzedzia/test_map.mjs && node narzedzia/test_serwera.mjs"
   }
 }

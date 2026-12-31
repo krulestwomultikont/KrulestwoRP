@@ -14,10 +14,16 @@
   <canvas id="gra" tabindex="0" aria-label="Widok pomieszczenia. Chodzenie: strzałki albo WASD. Klawisz E rozpoczyna rozmowę z osobą obok. Wskazanie postaci pokazuje, kto to jest."></canvas>
   <div id="tytul"><strong id="nazwaPokoju"></strong><span id="opisPokoju"></span></div>
   <div id="napis" role="status" hidden></div>
+  <div id="podroz" hidden><span role="status"></span><button type="button">Pomiń podróż</button></div>
   <div id="stawianie" hidden><span></span><button type="button">Anuluj</button></div>
   <div id="wizytowka" hidden></div>
   <div id="rozmowa" role="group" aria-label="Rozmowa" hidden></div>
   <div id="tv" role="group" aria-label="Transmisja TVKorona" hidden><div class="wiersz"><select id="tvCo" aria-label="Co oglądać"></select><button type="button" id="tvZamknij">Zamknij</button></div><canvas id="tvObraz" width="480" height="270" role="img" aria-label="Obraz transmisji TVKorona"></canvas></div>
+  <div id="film" role="dialog" aria-label="Kino" hidden>
+    <header><strong id="filmNazwa"></strong><button type="button" id="filmZamknij">Zamknij</button></header>
+    <div id="filmWybor"></div><canvas id="filmObraz" role="img" aria-label="Film" hidden></canvas>
+    <footer><button type="button" id="filmWroc">Wybór filmu</button><button type="button" id="filmPauza">Pauza</button><button type="button" id="filmPoczatek" title="Od początku, tylko u Ciebie">Od początku</button><input type="range" id="filmCzas" min="0" step="1" aria-label="Miejsce w filmie"><span id="filmMin"></span><label class="glosnosc">Głośność <input type="range" id="filmGlos" min="0" max="100"></label><label><input type="checkbox" id="filmNapisy"> Napisy</label><button type="button" id="filmStop">Zakończ seans</button><button type="button" id="filmPelny">Pełny ekran</button></footer>
+  </div>
   <div id="yt" role="group" aria-label="Muzyka z YouTube" hidden></div>
   <div id="krzyzak" role="group" aria-label="Chodzenie"><button type="button" data-k="3" aria-label="W górę">▲</button><button type="button" data-k="1" aria-label="W lewo">◀</button><button type="button" data-k="2" aria-label="W prawo">▶</button><button type="button" data-k="0" aria-label="W dół">▼</button></div>
 </main>
@@ -27,9 +33,10 @@
   <div id="log" role="log" aria-label="Rozmowa w pomieszczeniu"></div>
   <div id="gesty" role="group" aria-label="Gesty"></div>
   <form id="czat">
-    <div id="kto"><div id="jako"></div><button type="button" id="dzwiek" aria-expanded="false" aria-controls="suwaki">Dźwięk</button><button type="button" id="tvPrzycisk" title="Wiadomości i transmisja z Senatu">TVKorona</button><button type="button" id="wyjdz">Wyjdź do menu</button></div>
+    <div id="kto"><div id="jako"></div><button type="button" id="wygladB" hidden>Wygląd</button><button type="button" id="dzwiek" aria-expanded="false" aria-controls="suwaki">Dźwięk</button><button type="button" id="tvPrzycisk" title="Wiadomości i transmisja z Senatu">TVKorona</button><button type="button" id="wyjdz">Wyjdź do menu</button></div>
     <div id="suwaki" hidden><label for="glMuzyka">Muzyka</label><input id="glMuzyka" type="range" min="0" max="100"><label for="glOtoczenie">Otoczenie</label><input id="glOtoczenie" type="range" min="0" max="100">
       <label class="caly"><input type="checkbox" id="zYoutube"> Muzyka z YouTube w sali balowej i Gospodzie</label>
+      <label class="caly"><input type="checkbox" id="zLektor"> Czytaj wypowiedzi na głos</label><label for="glLektor">Lektor</label><input id="glLektor" type="range" min="0" max="100"><label for="lekGlos">Głos</label><select id="lekGlos"></select><div class="caly" id="lekInfo" role="status"></div>
       <details class="caly"><summary>Własne pliki, tylko w tej przeglądarce</summary><label for="plBalowa">Sala balowa</label><input id="plBalowa" type="file" accept="audio/*"><button type="button" hidden>Usuń</button><label for="plGospoda">Gospoda</label><input id="plGospoda" type="file" accept="audio/*"><button type="button" hidden>Usuń</button></details></div>
     <div class="wiersz">
       <label class="ukryte" for="tryb">Rodzaj wypowiedzi</label>
@@ -47,7 +54,10 @@
     <div class="wiersz"><button type="button" id="nowa" class="mocny">Dodaj postać</button><button type="button" id="edykt">Ogłoszenie Krula</button></div>
     <div class="wiersz"><label for="idzDo">Pomieszczenie</label><select id="idzDo"></select></div>
     <div id="sceny"></div>
-    <div id="nadaj" hidden><label for="nadajCo">Wiadomości TVKorona</label><div class="wiersz"><select id="nadajCo"></select><button type="button" id="nadajB">Nadaj teraz</button></div></div>
+    <div id="nadaj" hidden><label for="nadajCo">Program TVKorona</label><div class="wiersz"><select id="nadajCo"></select><button type="button" id="nadajB">Nadaj teraz</button></div>
+      <label for="sprawaCo">Sprawa sądowa</label><div class="wiersz"><select id="sprawaCo"></select><button type="button" id="sprawaB">Wywołaj</button></div>
+      <label for="zajscieCo">Zajście i interwencja KKOP</label><div class="wiersz"><select id="zajscieCo"></select><button type="button" id="zajscieB">Zacznij</button></div>
+      <div class="wiersz"><button type="button" id="stopSady"></button><button type="button" id="stopZajscia"></button></div></div>
     <label class="ukryte" for="szukajP">Szukaj postaci</label>
     <input id="szukajP" type="search" placeholder="Szukaj postaci">
     <div id="listaP"></div>
@@ -78,6 +88,10 @@
   <fieldset><legend>Uprawnienia</legend><label><input type="checkbox" id="rS"> Senator, może głosować</label><label><input type="checkbox" id="rM"> Prowadzi obrady Senatu</label><label><input type="checkbox" id="rK"> Krul, prowadzi audiencje i ogłasza</label></fieldset>
   <div class="pole"><label for="orszakP">Orszak, który chodzi za postacią</label><select id="orszakP"></select></div>
   <div id="kreatorP"></div>
+  <div class="wiersz koniec"><button type="button" class="anuluj">Anuluj</button><button class="mocny" value="ok">Zapisz</button></div>
+</form></dialog>
+<dialog id="garderoba" aria-labelledby="garderobaT"><form method="dialog"><h2 id="garderobaT">Wygląd postaci</h2>
+  <div id="kreatorW"></div>
   <div class="wiersz koniec"><button type="button" class="anuluj">Anuluj</button><button class="mocny" value="ok">Zapisz</button></div>
 </form></dialog>
 <dialog id="pytanie"><form method="dialog"><h2></h2><p></p><label for="odp" class="ukryte">Treść</label><textarea id="odp" rows="3" maxlength="400"></textarea><div class="wiersz koniec"><button type="button" class="anuluj">Anuluj</button><button class="mocny" value="ok"></button></div></form></dialog>

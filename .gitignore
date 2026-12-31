@@ -8,3 +8,7 @@ node_modules/
 public/muzyka/*
 !public/muzyka/CZYTAJ.txt
 gospoda_dinozaur_pimpus.jpg
+/*.mp3
+public/film/*-lokalna.mp3
+# Scenariusz roboczy filmu zostaje na komputerze.
+*.docx

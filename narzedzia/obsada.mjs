@@ -31,6 +31,16 @@ for (const b of baza) {
   else if (b.senator && pola.length) uklad.push([b, 'senat', ...pola.shift()]); else if (b.rzad && rada.length) uklad.push([b, 'rada', ...rada.shift(), 0]);
 }
 for (const b of baza.filter(b => b.sedzia > 1).sort((a, b) => a.sedzia - b.sedzia)) if (!uklad.some(u => u[0] === b) && sedziowie.length) uklad.push([b, 'trybunal', ...sedziowie.shift()]);
+// Koronny Sąd Najwyższy i Koronny Trybunał Administracyjny: za stołem składy z rozpraw, pozostali w ławach z boków.
+const SADY = {
+  sadnajwyzszy: [/Koronnego Sądu Najwyższego/, 4, { 'Archont Imperius': 17, 'Śmieszny Kot': 15, 'Elara Valerius': 13, 'Sędziwoj Nałęcz': 11, 'Bogusz Czarny': 9, 'Pyrokar': 19, 'Julian Borzecki': 21, 'Warcisław Szron': 23, 'Kalina Ruta': 25 }, ['Żelisław Krucz', 'Maciej Pierdzikowski', 'Ludmiła Zmora']],
+  trybadm: [/Sędzia KTA|Izby Rozpoznawczej/, 5, { 'Anduril Gondorski': 15, 'Yara z Prastarego Gaju': 13, 'Fingolfin Sprawiedliwy': 11, 'Eldrin Liściasty-Werdykt': 9, 'Aureliusz Veritax': 19, 'Kastor Żelazny-Młot': 21, 'Thalric von Valerius': 23, 'Eleonora Praksis': 25 }, ['Drogon Miedziana-Waga']]
+};
+for (const [n, [wzor, rzedy, stol, pierwsi]] of Object.entries(SADY)) {
+  const l = baza.filter(b => wzor.test(b.tytuly.join('\n')) && !uklad.some(u => u[0] === b)), lawy = xs => Array.from({ length: rzedy }, (_, i) => xs.map(x => [x, 6 + 2 * i, x < 17 ? 2 : 1])).flat(), lewe = lawy([7, 4]), prawe = lawy([27, 30]);
+  l.sort((a, b) => (pierwsi.includes(b.imie) - pierwsi.includes(a.imie)));
+  let i = 0; for (const b of l) { if (stol[b.imie]) { uklad.push([b, n, stol[b.imie], 3, 0]); continue; } const kapitula = /Kapituła/.test(b.tytul), m = n === 'trybadm' ? (kapitula ? prawe : lewe).shift() : pierwsi.includes(b.imie) || i++ % 2 ? lewe.shift() || prawe.shift() : prawe.shift() || lewe.shift(); if (m) uklad.push([b, n, ...m]); }
+}
 // Opcja --tylko=pokój,pokój dodaje postacie tylko do wymienionych pomieszczeń.
 const pokoje = process.argv.find(a => a.startsWith('--tylko='))?.slice(8).split(',');
 if (pokoje) uklad.splice(0, uklad.length, ...uklad.filter(u => pokoje.includes(u[1])));

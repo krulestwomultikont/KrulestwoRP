@@ -11,17 +11,17 @@ const ZNAKI = {
   S: ['111', '100', '111', '001', '111'], T: ['111', '010', '010', '010', '010'], U: ['101', '101', '101', '101', '111'], V: ['101', '101', '101', '101', '010'], W: ['10101', '10101', '10101', '10101', '01010'], Z: ['111', '001', '010', '100', '111'],
   1: ['01', '11', '01', '01', '01'], 4: ['101', '101', '111', '001', '001'], 9: ['111', '101', '111', '001', '111'], ',': ['0', '0', '0', '1', '1'], ' ': ['00', '00', '00', '00', '00'], '-': ['000', '000', '111', '000', '000']
 };
-ZNAKI['Ś'] = ZNAKI.S;
+Object.assign(ZNAKI, { H: ['101', '101', '111', '101', '101'], Ę: ['111', '100', '110', '100', '111'], Ś: ZNAKI.S, B: ['110', '101', '110', '101', '110'], J: ['001', '001', '001', '101', '111'], Y: ['101', '101', '010', '010', '010'], Ł: ['100', '110', '100', '100', '111'], Ż: ['111', '001', '010', '100', '111'] });
 const szerNapisu = (t, s = 1) => [...t].reduce((a, z) => a + (ZNAKI[z][0].length + 1) * s, -s);
-function napis(r, t, x, y, k, s = 1) {
-  for (const z of t) { ZNAKI[z].forEach((l, b) => [...l].forEach((v, a) => { if (v === '1') r(k, x + a * s, y + b * s, s, s); })); if (z === 'Ś') r(k, x + s, y - 2 * s, s, s); x += (ZNAKI[z][0].length + 1) * s; }
+export function napis(r, t, x, y, k, s = 1) {
+  for (const z of t) { ZNAKI[z].forEach((l, b) => [...l].forEach((v, a) => { if (v === '1') r(k, x + a * s, y + b * s, s, s); })); if (z === 'Ś' || z === 'Ż') r(k, x + s, y - 2 * s, s, s); if (z === 'Ę') r(k, x + 2 * s, y + 5 * s, s, s); x += (ZNAKI[z][0].length + 1) * s; }
 }
-const srodek = (r, t, x, y, k, s = 1) => napis(r, t, x - szerNapisu(t, s) / 2, y, k, s);
-const elipsa = (r, k, x, y, a, b) => { for (let i = -Math.ceil(b); i <= b; i++) { const d = Math.sqrt(Math.max(0, 1 - (i / b) ** 2)) * a; if (d >= .5) r(k, Math.round(x - d), Math.round(y + i), Math.round(d * 2), 1); } };
+export const srodek = (r, t, x, y, k, s = 1) => napis(r, t, x - szerNapisu(t, s) / 2, y, k, s);
+export const elipsa = (r, k, x, y, a, b) => { for (let i = -Math.ceil(b); i <= b; i++) { const d = Math.sqrt(Math.max(0, 1 - (i / b) ** 2)) * a; if (d >= .5) r(k, Math.round(x - d), Math.round(y + i), Math.round(d * 2), 1); } };
 // Gruba linia przez kolejne punkty [x, y, promień].
 const waz = (r, k, pkt) => { for (let i = 0; i < pkt.length - 1; i++) { const [a, b, c] = pkt[i], [d, e, f] = pkt[i + 1], n = Math.ceil(Math.hypot(d - a, e - b)) + 1; for (let j = 0; j <= n; j++) { const q = j / n; elipsa(r, k, a + (d - a) * q, b + (e - b) * q, c + (f - c) * q, c + (f - c) * q); } } };
-const wielokat = (g, k, l) => { g.fillStyle = k; const ys = l.map(p => p[1]); for (let y = Math.min(...ys); y <= Math.max(...ys); y++) { const xs = []; l.forEach(([x1, y1], i) => { const [x2, y2] = l[(i + 1) % l.length]; if ((y1 <= y && y2 > y) || (y2 <= y && y1 > y)) xs.push(x1 + (y - y1) / (y2 - y1) * (x2 - x1)); }); xs.sort((a, b) => a - b); for (let i = 0; i + 1 < xs.length; i += 2) g.fillRect(Math.round(xs[i]), y, Math.round(xs[i + 1]) - Math.round(xs[i]), 1); } };
-function obrys(s, lustro) {
+export const wielokat = (g, k, l) => { g.fillStyle = k; const ys = l.map(p => p[1]); for (let y = Math.min(...ys); y <= Math.max(...ys); y++) { const xs = []; l.forEach(([x1, y1], i) => { const [x2, y2] = l[(i + 1) % l.length]; if ((y1 <= y && y2 > y) || (y2 <= y && y1 > y)) xs.push(x1 + (y - y1) / (y2 - y1) * (x2 - x1)); }); xs.sort((a, b) => a - b); for (let i = 0; i + 1 < xs.length; i += 2) g.fillRect(Math.round(xs[i]), y, Math.round(xs[i + 1]) - Math.round(xs[i]), 1); } };
+export function obrys(s, lustro) {
   const c = plotno(s.width, s.height), h = c.getContext('2d'), o = plotno(s.width, s.height), q = o.getContext('2d'); q.drawImage(s, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = CZ; q.fillRect(0, 0, s.width, s.height);
   if (lustro) { h.translate(s.width, 0); h.scale(-1, 1); } for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) h.drawImage(o, x, y); h.drawImage(s, 0, 0); return c;
 }

@@ -2,15 +2,25 @@ import { DurableObject } from 'cloudflare:workers';
 import { POKOJE, RUCH, wolne, najblizsze, GATUNKI, NAKRYCIA, STROJE, SZCZEGOLY, KOLORY, GESTY, ORSZAKI, staryPlac } from '../public/mapy.js';
 import { NPC } from '../public/npc.js';
 import { SCENY, DANUSIA } from '../public/sceny.js';
-import { WYDANIA, emisja } from '../public/wiadomosci.js';
+import { emisja, jestAudycja } from '../public/wiadomosci.js';
+import { WYWIADY } from '../public/ramowka.js';
+import { SADY } from '../public/sady.js';
+import { WSIADANIE } from '../public/kefo.js';
+import { PROWOKACJE } from '../public/prowokacje.js';
+import { ZOSIA } from '../public/dzielnica.js';
+import { CZASY } from '../public/film/czasy.js';
+import { CZESCI } from '../public/film/scenariusz.js';
 
-const TELEWIZORY = ['telewizja', 'plac', 'gospoda']; // Tu widać transmisję TVKorona z Senatu.
+const TELEWIZORY = Object.keys(POKOJE).filter(n => n === 'telewizja' || POKOJE[n].obiekty.some(o => o?.o === 'telebim')); // Tu widać transmisję TVKorona z Senatu.
 const NA_POKOJ = 80, MAKS_POSTACI = 400, MAKS_GRACZY = 80, MAKS_GOSCI = 30;
 const WYBORY = ['za', 'przeciw', 'wstrzymuje'];
 
 export default {
-  fetch(req, env) {
-    if (new URL(req.url).pathname !== '/ws') return new Response('Nie znaleziono', { status: 404 });
+  async fetch(req, env) {
+    const sciezka = new URL(req.url).pathname;
+    // Tylko lokalnie: nagrania administratora z pamięci na jego komputerze. W sieci wiązania NAGRANIA nie ma.
+    if (env.NAGRANIA && /^\/(muzyka|film)\/[\w-]+\.(mp3|ogg|m4a|wav)$/.test(sciezka)) { const d = await env.NAGRANIA.get(sciezka.slice(1), 'stream'); if (d) return new Response(req.method === 'HEAD' ? null : d, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } }); }
+    if (sciezka !== '/ws') return new Response('Nie znaleziono', { status: 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Oczekiwano WebSocket', { status: 426 });
     const zrodlo = req.headers.get('Origin');
     if (zrodlo && new URL(zrodlo).host !== new URL(req.url).host) return new Response('Niedozwolone źródło', { status: 403 });
@@ -74,6 +84,13 @@ export class Swiat extends DurableObject {
         for (const p of this.postacie.values()) if (p.role?.krul && !p.orszak) { p.orszak = 'gwardia2'; this.zapisz(p); }
         this.stan.mapa = 6; ctx.storage.put('stan', this.stan);
       }
+      // Dzielnica Willowa: w Rezydencji Lipowej mieszka Zosia, postać do odgrywania. Usunięta przez administratora już nie wraca.
+      if (!(this.stan.mapa >= 7)) {
+        if (![...this.postacie.values()].some(p => klucz(p.imie) === klucz(ZOSIA.imie))) { const { wyglad: w, tytul, ...z } = ZOSIA, p = { id: nowyId(), ...z, tytul, tytuly: [tytul], wyglad: wyglad(w), role: {}, wystawiona: true }; this.postacie.set(p.id, p); this.zapisz(p); }
+        this.stan.mapa = 7; ctx.storage.put('stan', this.stan);
+      }
+      // Podróż przerwana ponownym uruchomieniem serwera kończy się u celu.
+      for (const p of this.postacie.values()) { const t = POKOJE[p.pokoj]?.podroz; if (t) { [p.pokoj, p.x, p.y, p.k] = t.cel; delete p.podroz; ctx.storage.put('p:' + p.id, p); } }
       // Po przebudowie mapy nikt nie może zostać w ścianie.
       for (const p of this.postacie.values()) if (!POKOJE[p.pokoj] || !wolne(POKOJE[p.pokoj], p.x, p.y)) { p.pokoj = POKOJE[p.pokoj] ? p.pokoj : 'plac'; [p.x, p.y] = najblizsze(POKOJE[p.pokoj], p.x, p.y); ctx.storage.put('p:' + p.id, p); }
       // Rozmowa każdego pomieszczenia ma osobny wpis; dawniej był jeden wspólny.
@@ -100,7 +117,12 @@ export class Swiat extends DurableObject {
   doWszystkich(o) { for (const [w] of this.gniazda()) this.wyslij(w, o); }
   online(id) { return this.gniazda().some(([, s]) => !s.admin && s.id === id); }
   obecna(p) { return p.wystawiona || this.online(p.id); }
-  publiczna(p) { return { id: p.id, imie: p.imie, tytul: p.tytul, tytuly: p.tytuly || (p.tytul ? [p.tytul] : []), wyglad: p.wyglad, x: p.x, y: p.y, k: p.k, role: p.role, orszak: p.orszak, gosc: !!p.gosc, gracz: this.online(p.id) }; }
+  // Wygląd i urząd osób zapraszanych do wywiadów TVKorona.
+  goscieTv() { const o = {}; for (const { gosc } of WYWIADY) { const p = [...this.postacie.values()].find(p => p.imie === gosc && !p.gosc); if (p) o[gosc] = { wyglad: p.wyglad, tytul: p.tytul }; } return o; }
+  publiczna(p) { return { id: p.id, imie: p.imie, tytul: p.tytul, tytuly: p.tytuly || (p.tytul ? [p.tytul] : []), wyglad: p.wyglad, x: p.x, y: p.y, k: p.k, role: p.role, orszak: p.orszak, gosc: !!p.gosc, gracz: this.online(p.id), ...(POKOJE[p.pokoj]?.sad && this.prowadzona(p.id) && { prowadzona: true }) }; }
+  // W sądach wszyscy muszą wiedzieć, którego sędziego odgrywa administrator, bo tylko taki zostaje na sali poza składem.
+  prowadzona(id) { return this.gniazda().some(([, s]) => s.admin && s.id === id); }
+  odswiezSad(...idy) { for (const id of new Set(idy)) { const p = this.postacie.get(id); if (p && POKOJE[p.pokoj]?.sad) this.pokazPostac(p); } }
   zapisz(p) { this.ctx.storage.put('p:' + p.id, p); }
   zapiszStan() { this.ctx.storage.put('stan', this.stan); }
 
@@ -108,7 +130,7 @@ export class Swiat extends DurableObject {
     const n = this.gdzie(s), z = this.stan.scena;
     // Scena bez widzów czeka i rusza dalej, gdy ktoś wejdzie do sali.
     if (z?.pauza && this.widza(z.id).includes(n)) { z.pauza = false; z.nast = Date.now() + 2500; this.zapiszStan(); this.ctx.storage.setAlarm(z.nast); }
-    this.wyslij(w, { t: 'pokoj', czas: Date.now(), wydanie: this.stan.wydanie || null, tv: TELEWIZORY.includes(n) ? this.tv || null : undefined, scena: this.scena(n), pokoj: n, ja: s.id || null, admin: !!s.admin, postacie: [...this.postacie.values()].filter(p => p.pokoj === n && this.obecna(p)).map(p => this.publiczna(p)), log: this.log[n] || [], sesja: this.sesja(), kolejki: this.kolejki() });
+    this.wyslij(w, { t: 'pokoj', czas: Date.now(), podroz: s.id && this.postacie.get(s.id)?.podroz?.od || undefined, wydanie: this.stan.wydanie || null, program: this.stan.program || null, goscieTv: this.goscieTv(), tv: TELEWIZORY.includes(n) ? this.tv || null : undefined, kino: n === 'kinosala' ? this.seans() : undefined, scena: this.scena(n), pokoj: n, ja: s.id || null, admin: !!s.admin, postacie: [...this.postacie.values()].filter(p => p.pokoj === n && this.obecna(p)).map(p => this.publiczna(p)), log: this.log[n] || [], sesja: this.sesja(), kolejki: this.kolejki() });
   }
   widokPokoju(n) { for (const [w, s] of this.gniazda()) if (this.gdzie(s) === n) this.widok(w, s); }
   pokazPostac(p) { this.doPokoju(p.pokoj, this.obecna(p) ? { t: 'postac', p: this.publiczna(p) } : { t: 'znika', id: p.id }); }
@@ -173,7 +195,18 @@ export class Swiat extends DurableObject {
     if (s.id) { this.pokazPostac(this.postacie.get(s.id)); this.wiadomosc(this.gdzie(s), { r: 'system', tekst: `${this.postacie.get(s.id).imie} wchodzi.` }); }
     this.listaAdmina();
   }
+  // --- podróże: konwój rządowy i samolot transportowy KEFO ----------------------------
+  // Kto wsiądzie, zanim pojazd ruszy, jedzie tym samym kursem. Do wnętrza pojazdu trafia się tylko w ten sposób.
+  wsiadz(w, p) {
+    const o = p && (POKOJE[p.pokoj].odjazdy || []).find(({ strefa: [x, y, a, b] }) => p.x >= x && p.y >= y && p.x < x + a && p.y < y + b); if (!o) return this.blad(w, 'Podejdź do pojazdu, aby wsiąść.');
+    const t = POKOJE[o.trasa].podroz, teraz = Date.now(), kurs = [...this.postacie.values()].find(q => q.pokoj === o.trasa && q.podroz && teraz - q.podroz.od < WSIADANIE - 300), od = kurs ? kurs.podroz.od : teraz, skad = p.pokoj;
+    p.podroz = { od }; this.przenies(p, o.trasa, ...POKOJE[o.trasa].start, 0); if (!kurs) this.doPokoju(skad, { t: 'odjazd', rodzaj: t.rodzaj });
+    this.doPokoju(skad, { t: 'wiad', m: { r: 'system', tekst: `${p.imie} ${t.rodzaj === 'lot' ? 'wchodzi na pokład samolotu transportowego.' : 'wsiada do limuzyny rządowej.'}`, czas: teraz } });
+    setTimeout(() => this.dojazd(p.id, od), od + t.ms - teraz);
+  }
+  dojazd(id, od) { const p = this.postacie.get(id), t = p && POKOJE[p.pokoj]?.podroz; if (!t || p.podroz?.od !== od) return; delete p.podroz; this.przenies(p, ...t.cel); }
   postaw(p, pokoj, x, y, k = p.k) {
+    if (POKOJE[pokoj]?.podroz && !p.podroz) [pokoj, x, y, k] = POKOJE[pokoj].podroz.cel;
     const zaj = (i, j) => [...this.postacie.values()].some(q => q.id !== p.id && q.pokoj === pokoj && q.x === i && q.y === j && this.obecna(q));
     [p.x, p.y] = najblizsze(POKOJE[pokoj], x, y, zaj); p.pokoj = pokoj; p.k = k;
   }
@@ -197,20 +230,32 @@ export class Swiat extends DurableObject {
     if (d.t === 'ping') return this.wyslij(w, { t: 'pong' });
     if (!s.id && !s.admin) { if (d.t === 'wejdz' && this.limit(w, 'wejscie', 5, .5)) await this.wejscie(w, s, d); return; }
     const p = s.id && this.postacie.get(s.id);
-    if (d.t === 'krok') { if (p) this.krok(w, p, d.k); return; }
+    if (d.t === 'krok') { if (p && !POKOJE[p.pokoj].podroz) this.krok(w, p, d.k); return; }
     if (!this.limit(w, 'akcja', s.admin ? 30 : 6, s.admin ? 15 : 1.2)) return this.blad(w, 'Za szybko. Odczekaj chwilę.');
     if (s.admin && d.t === 'admin') return this.administracja(w, s, d);
     if (d.t === 'mow') return this.mow(w, s, p, d);
+    if (d.t === 'wsiadz') return this.wsiadz(w, p);
+    if (d.t === 'wysiadz') return p?.podroz && this.dojazd(p.id, p.podroz.od);
     if (d.t === 'npc') return this.zapytajNpc(w, s, p, d);
     if (d.t === 'gest' && p && Object.hasOwn(GESTY, d.g)) return this.doPokoju(p.pokoj, { t: 'gest', id: p.id, g: d.g });
-    if (d.t === 'wyglad' && p && !s.admin) { const n = p.wyglad.n; p.wyglad = wyglad(d.wyglad); if (p.wyglad.n === 'korona' && n !== 'korona') p.wyglad.n = n; this.zapisz(p); return this.pokazPostac(p); }
+    if (d.t === 'wyglad' && p && !s.admin) { const n = p.wyglad.n; p.wyglad = wyglad(d.wyglad); if (p.wyglad.n === 'korona' && n !== 'korona' && !p.role?.krul) p.wyglad.n = n; this.zapisz(p); this.pokazPostac(p); return this.listaAdmina(); }
     if (d.t === 'kolejka' && p) {
       const q = this.stan.kolejki[p.pokoj]; if (!q) return;
       const i = q.indexOf(p.id); if (i >= 0) q.splice(i, 1); else if (!this.wCiszy(w, p)) q.push(p.id);
       return this.rozeslijSesje();
     }
     if (d.t === 'glos' && p) return this.glosuj(w, p, d.g);
+    if (d.t === 'kino') return this.kino(w, s, p, d);
     if (d.t === 'prowadz') return this.prowadz(w, s, p, d);
+  }
+
+  // Wspólny seans w kinie: zaczyna go każdy, kto jest na sali, a przerywa osoba, która go włączyła, albo administrator.
+  seans() { const k = this.stan.kino; return k && Date.now() - k.od < CZASY[k.czesc].dl * 1000 ? k : null; }
+  kino(w, s, p, d) {
+    if (this.gdzie(s) !== 'kinosala') return; const k = this.seans(), kto = p?.id || 'administrator';
+    if (d.czesc === null) { if (!k) return; if (!s.admin && k.kto !== kto) return this.blad(w, 'Seans może przerwać osoba, która go włączyła, albo administrator.'); this.stan.kino = null; }
+    else { if (d.czesc !== 0 && d.czesc !== 1) return; if (k) return this.blad(w, 'Seans już trwa.'); this.stan.kino = { czesc: d.czesc, od: Date.now() + 1500, kto }; this.wiadomosc('kinosala', { r: 'narrator', tekst: `Światła gasną. Na ekranie „Puchacz Potężny”, część ${d.czesc ? 'druga' : 'pierwsza'}: ${CZESCI[d.czesc].tytul}.` }); }
+    this.zapiszStan(); this.doPokoju('kinosala', { t: 'kino', kino: this.stan.kino, czas: Date.now() });
   }
 
   krok(w, p, k) {
@@ -437,16 +482,16 @@ export class Swiat extends DurableObject {
     const p = this.postacie.get(d.id);
     switch (d.a) {
       case 'steruj': {
-        s.pokoj = this.gdzie(s); s.id = p ? p.id : null;
+        const byl = s.id; s.pokoj = this.gdzie(s); s.id = p ? p.id : null;
         if (p) { s.pokoj = p.pokoj; if (!this.obecna(p)) { p.wystawiona = true; this.zapisz(p); this.pokazPostac(p); } }
-        w.serializeAttachment(s); this.widok(w, s); return this.listaAdmina();
+        w.serializeAttachment(s); this.odswiezSad(byl, s.id); this.widok(w, s); return this.listaAdmina();
       }
-      case 'pokoj': if (!Object.hasOwn(POKOJE, d.pokoj)) return; s.id = null; s.pokoj = d.pokoj; w.serializeAttachment(s); return this.widok(w, s);
+      case 'pokoj': { if (!Object.hasOwn(POKOJE, d.pokoj) || POKOJE[d.pokoj].podroz) return; const byl = s.id; s.id = null; s.pokoj = d.pokoj; w.serializeAttachment(s); this.odswiezSad(byl); return this.widok(w, s); }
       case 'zapisz': {
         const imie = tekst(d.imie, 40); if (klucz(imie).length < 2) return this.blad(w, 'Podaj imię postaci.');
         if ([...this.postacie.values(), ...NPC].some(q => (!p || q.id !== p.id) && klucz(q.imie) === klucz(imie))) return this.blad(w, 'Postać o tym imieniu już istnieje.');
         if (!p && this.postacie.size >= MAKS_POSTACI) return this.blad(w, 'Osiągnięto limit postaci.');
-        const r = d.role || {}, q = p || { id: nowyId(), pokoj: s.pokoj, k: 0, wystawiona: true };
+        const r = d.role || {}, q = p || { id: nowyId(), pokoj: POKOJE[s.pokoj]?.podroz ? 'plac' : s.pokoj, k: 0, wystawiona: true };
         const l = Array.isArray(d.tytuly) ? tytuly(d.tytuly) : p?.tytuly && d.tytul === p.tytul ? p.tytuly : tytuly([d.tytul]);
         Object.assign(q, { imie, tytul: glowny(l), tytuly: l, wyglad: wyglad(d.wyglad), role: { senator: !!r.senator, marszalek: !!r.marszalek, krul: !!r.krul } });
         if (d.orszak !== undefined) { if (Object.hasOwn(ORSZAKI, d.orszak) && d.orszak !== 'brak') q.orszak = d.orszak; else delete q.orszak; }
@@ -473,8 +518,16 @@ export class Swiat extends DurableObject {
         if (d.id === 'senat') this.stan.obrady = true; this.zacznijScene(d.id); if (!s.id) { s.pokoj = SCENY[d.id].pokoj; w.serializeAttachment(s); this.widok(w, s); } return;
       case 'dalej': { const z = this.stan.scena; if (!z) return; this.odprowadz(z); z.punkt = (z.punkt + 1) % SCENY[z.id].punkty.length; z.kw = 0; z.wstep = false; z.pauza = false; if (z.sesja) this.stan.sesja.temat = SCENY[z.id].punkty[z.punkt].temat; this.krokSceny(); if (!z.pauza) this.ctx.storage.setAlarm(z.nast); return this.listaAdmina(); }
       case 'wydanie': {
-        const nr = d.nr; if (nr !== null && !(Number.isInteger(nr) && WYDANIA[nr])) return; const czas = Date.now();
+        const nr = d.nr; if (nr !== null && !jestAudycja(nr)) return; const czas = Date.now();
         this.stan.wydanie = nr === null ? null : { nr, od: czas }; this.zapiszStan(); for (const [g] of this.gniazda()) this.wyslij(g, { t: 'wydanie', wydanie: this.stan.wydanie, czas }); return;
+      }
+      // Rozprawy i zajścia biegną według zegara. Administrator może je wstrzymać albo zacząć wybraną pozycję od razu.
+      case 'program': {
+        const g = this.stan.program ||= { stop: {}, sady: {}, zajscie: null }, czas = Date.now(), sad = typeof d.sala === 'string' && Object.hasOwn(SADY, d.sala) && SADY[d.sala];
+        if (d.co === 'stop' && ['sady', 'zajscia'].includes(d.czego)) g.stop[d.czego] = !!d.tak;
+        else if (d.co === 'rozprawa' && sad && Number.isInteger(d.nr) && sad.rozprawy[d.nr]) { g.sady[d.sala] = { nr: d.nr, od: czas }; g.stop.sady = false; }
+        else if (d.co === 'zajscie' && Number.isInteger(d.nr) && PROWOKACJE[d.nr]) { g.zajscie = { nr: d.nr, od: czas }; g.stop.zajscia = false; } else return;
+        this.zapiszStan(); this.doWszystkich({ t: 'program', program: g, czas }); return;
       }
       case 'npcmow': { const n = Number.isInteger(d.nr) && NPC[d.nr], t = tekst(d.tekst, 400); if (n && t) this.mowiNpc(n, t); return; }
       case 'goscie': this.stan.goscie = !this.stan.goscie; this.zapiszStan(); return this.listaAdmina();
@@ -502,6 +555,7 @@ export class Swiat extends DurableObject {
       this.wiadomosc(p.pokoj, { r: 'system', tekst: `${p.imie} wychodzi.` });
       if (p.gosc) this.usunPostac(p); else { this.zapisz(p); this.pokazPostac(p); }
     }
+    if (s.admin) this.odswiezSad(s.id);
     this.listaAdmina();
   }
   webSocketError(w) { this.webSocketClose(w); }

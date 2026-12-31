@@ -1,0 +1,11 @@
+{
+  // Konfiguracja tylko do pracy lokalnej ("npm run dev"). Różni się od wrangler.jsonc jednym wiązaniem: NAGRANIA,
+  // czyli lokalną pamięcią na nagrania objęte prawami autorskimi. Wersja publikowana w sieci tego wiązania nie ma.
+  "name": "symulator-korony",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-10-11",
+  "assets": { "directory": "./public" },
+  "kv_namespaces": [{ "binding": "NAGRANIA", "id": "nagrania-lokalne" }],
+  "durable_objects": { "bindings": [{ "name": "SWIAT", "class_name": "Swiat" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Swiat"] }]
+}

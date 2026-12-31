@@ -16,6 +16,8 @@ export function wygladZBazy(b) {
   const szata = /kardyna|arcybiskup|prymas/.test(t) ? 'kardynal' : /biskup|egzarch/.test(t) ? 'egzarcha' : /^brat |prałat|kapłan/.test(t) ? 'pralat' : '';
   if (szata && !b.krul) return { ...SZATY[szata], g: b.gatunek, s, w };
   // Sędziowie w togach; Wysoki Trybunał ma czerwone lamówki i birety.
+  // Sędziowie KSN i KTA bez opisu w arkuszu dostają stałe fryzury, żeby się od siebie różnili.
+  if (/sądu najwyższego|kta –|trybunału administracyjnego/.test(t) && b.gatunek === 'czlowiek') { const n = [...b.imie].reduce((z, l) => (z * 31 + l.charCodeAt(0)) >>> 0, 7), w1 = (l, i) => l[(n >>> i) % l.length], dlugie = /a$/.test(b.imie.split(' ')[0]); return { g: 'czlowiek', s: w1(SKORY, 2), w: w1([...WLOSY, '#c4c4cc'], 5), u: '#26222c', d: '#6a3fa0', st: 'toga', n: 'brak', ...(dlugie ? { f: w1(['dlugie', 'kok'], 9) } : w1([{}, { b: 'broda' }, { b: 'wasy' }, { b: 'zarost' }, { b: 'kozia' }], 9)), ...((n >>> 13) % 4 === 0 && { ok: 'okulary' }) }; }
   if (/sędzia|(wice)?prezes .*(trybunał|sąd)/.test(t) && !b.krul) { const wtk = /wysokiego trybunału/.test(t); return { g: b.gatunek, s, w, u: '#26222c', d: wtk ? '#c8302e' : '#6a3fa0', st: 'toga', n: wtk ? 'biret' : 'brak', ...(wtk && { nk: '#26222c' }) }; }
   return { g: b.gatunek, s, w, u: b.krul ? '#7a2436' : los(BARWY), d: '#d9b24c', n: b.krul ? 'korona'  : ksiaze ? 'diadem' : 'brak', st: b.krul || ksiaze ? 'plaszcz' : /gen\.|adm\.|armi|armad|wojsk|gwardi/.test(t) ? 'mundur' : 'garnitur' };
 }

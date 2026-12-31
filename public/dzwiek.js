@@ -25,6 +25,10 @@ const ODGLOSY = {
   naczynia: [21, (o, c, dl) => { for (let t = .8; t < dl - 1; t += los(1, 3.5)) for (let i = Math.floor(los(1, 4)); i > 0; i--) { const f = los(1900, 3600), k = t + los(.25); for (const [m, v] of [[1, .06], [2.7, .025]]) ton(o, c, { f: f * m, t: k, dl: los(.12, .35), v, a: .002 }); } }],
   klawisze: [13, (o, c, dl) => { for (let t = .3; t < dl - .5;) { for (let n = Math.floor(los(4, 18)); n > 0 && t < dl - .2; n--) { trzask(o, c, t, los(.08, .2), los(1800, 3200), .018, 1.5); t += los(.07, .2); } t += los(.5, 2.4); } }],
   urzadzenia: [6, (o, c, dl) => { const s = szum(o, dl); tor(s, filtr(o, 'lowpass', 420), glos(o, .22), c); s.start(); for (const [f, v] of [[100, .05], [200, .02]]) { const q = o.createOscillator(); q.frequency.value = f; tor(q, glos(o, v), c); q.start(); } }],
+  // Silnik konwoju, odrzutowiec i wielkie wirniki okrętu.
+  silnik: [6, (o, c, dl) => { const s = szum(o, dl); tor(s, filtr(o, 'lowpass', 520), glos(o, .35), c); s.start(); for (const [f, v] of [[46, .3], [69, .16], [92, .1]]) { const q = o.createOscillator(), w = o.createOscillator(), wg = glos(o, 2.4); q.type = 'sawtooth'; q.frequency.value = f; w.frequency.value = .5; w.connect(wg).connect(q.frequency); tor(q, filtr(o, 'lowpass', 260), glos(o, v), c); q.start(); w.start(); } }],
+  odrzut: [9, (o, c, dl) => { const s = szum(o, dl), z = szum(o, dl); tor(s, filtr(o, 'lowpass', 700), glos(o, .5), c); tor(z, filtr(o, 'bandpass', 2300, 3), glos(o, .12), c); s.start(); z.start(); for (const [f, v] of [[880, .012], [1320, .008]]) { const q = o.createOscillator(); q.frequency.value = f; tor(q, glos(o, v), c); q.start(); } }],
+  wirniki: [8, (o, c, dl) => { const s = szum(o, dl), g = glos(o, .3), w = o.createOscillator(), wg = glos(o, .16); w.frequency.value = 5.5; w.connect(wg).connect(g.gain); tor(s, filtr(o, 'lowpass', 300), g, c); s.start(); w.start(); for (const [f, v] of [[55, .16], [82.5, .08]]) { const q = o.createOscillator(); q.frequency.value = f; tor(q, glos(o, v), c); q.start(); } }],
   zegar: [8, (o, c, dl) => { for (let t = 0; t < dl - .1; t++) trzask(o, c, t + .02, t % 2 ? .22 : .3, t % 2 ? 1500 : 2000, .025, 4); }],
   poglos: [14, (o, c, dl) => { const s = szum(o, dl), f = filtr(o, 'lowpass', 220); tor(s, f, glos(o, .5), c); s.start(); for (let t = 1; t < dl - 2; t += los(2.5, 6)) trzask(o, c, t, .06, los(300, 700), .25, 1); }],
   dzwon: [41, (o, c) => { for (const t of [3, 6.2, 9.4]) for (const [m, v, dl] of [[.5, .12, 6], [1, .16, 5], [1.2, .07, 4], [2, .06, 3], [2.76, .04, 2]]) ton(o, c, { f: 262 * m, t, dl, v, a: .004 }); }],
@@ -68,23 +72,51 @@ function werbel(o, c, t, dl) { for (let i = 0; i < dl / .06; i++) trzask(o, c, t
 function takt(o, c, t, a, v = 1) { const n = CHORY[a]; n.forEach(x => blacha(o, c, x, t, 1.7, .05 * v)); for (let i = 0; i < 16; i++) blacha(o, c, n[[0, 1, 2, 1, 3, 1, 2, 1][i % 8]] + 12, t + i * .1125, .1, .045 * v); for (const b of [0, .9, 1.35]) kociol(o, c, t + b, .55 * v); }
 const spiew = (o, c, t, l) => { let x = t; for (const [n, d] of l) { if (n) { blacha(o, c, n, x, d * .45 * .96, .16); blacha(o, c, n - 12, x, d * .45 * .96, .1); } x += d * .45; } };
 function final(o, c, t, dl) { for (const n of [38, 50, 57, 62, 66, 69, 74]) blacha(o, c, n, t, dl, .075); for (let i = 0; i < 6; i++) ton(o, c, { f: hz([74, 78, 81, 86, 81, 90][i]), t: t + i * .15, dl: 2.2, v: .1, typ: 'triangle' }); kociol(o, c, t, 1); talerz(o, c, t, .6, 3); for (let i = 0; i < 14; i++) kociol(o, c, t + .5 + i * .1, .12 + i * .02); }
+const wygas = (o, c, a, b) => { const g = glos(o, 1); g.gain.setValueAtTime(1, a); g.gain.linearRampToValueAtTime(0, b); g.connect(c); return g; }, PODKLAD = new Set(['mowa', 'wywiad', 'syrena']);
 const OPRAWA = {
   czolowka: [9.6, (o, c) => { ['Dm', 'B', 'C'].forEach((a, i) => { takt(o, c, i * 1.8, a, .7 + i * .15); talerz(o, c, i * 1.8, .3 + i * .1); }); spiew(o, c, 0, [[69, 1.5], [69, .5], [74, 2], [77, 1.5], [76, .25], [77, .25], [74, 2], [79, 1.5], [77, .5], [76, 1], [81, 1]]); werbel(o, c, 3.6, 1.8); final(o, c, 5.4, 3.7); }],
   tylowka: [11.6, (o, c) => { ['B', 'C', 'Dm', 'Gm'].forEach((a, i) => { takt(o, c, i * 1.8, a, .95); talerz(o, c, i * 1.8, .3); }); spiew(o, c, 0, [[74, 1.5], [77, .5], [82, 2], [79, 1.5], [76, .5], [84, 2], [81, 1.5], [79, .5], [77, 1], [76, 1], [79, 1], [81, 1], [82, 1], [84, 1]]); werbel(o, c, 5.4, 1.8); final(o, c, 7.2, 4); }],
   przerywnik: [1.5, (o, c) => { trzask(o, c, 0, .4, 1400, .5, .5); for (const n of [50, 62, 69]) blacha(o, c, n, .05, .22, .1); for (const n of [50, 62, 66, 74]) blacha(o, c, n, .32, .9, .1); kociol(o, c, .05, .6); kociol(o, c, .32, .9); }],
+  // Reklamy, plansza, podkład wywiadu i syrena radiowozu.
+  blok: [1.9, (o, c) => { [62, 66, 69, 74, 78, 81, 86].forEach((n, i) => ton(o, c, { f: hz(n), t: i * .08, dl: 1.1, v: .2, typ: 'triangle' })); talerz(o, c, .5, .15, 1); }],
+  rGospoda: [13, (o, c) => { const g = wygas(o, c, 12.4, 13); zagraj(o, g, MELODIE.gospoda); }], rBal: [13, (o, c) => { const g = wygas(o, c, 12.2, 13); zagraj(o, g, MELODIE.balowa); }],
+  rMedia: [13, (o, c) => { const g = wygas(o, c, 12.4, 13), A = ['Dm', 'B', 'C', 'Dm']; for (let i = 0; i < 100; i++) { const n = CHORY[A[Math.floor(i / 16) % 4]], t = i * .125; ton(o, g, { f: hz(n[[1, 2, 3, 2][i % 4]] + (i % 8 > 3 ? 24 : 12)), t, dl: .16, v: .12, typ: 'square' }); if (i % 4 === 0) { ton(o, g, { f: 130, do: 42, t, dl: .22, v: .5 }); ton(o, g, { f: hz(n[0] - 12), t, dl: .4, v: .2, typ: 'sawtooth' }); } if (i % 4 === 2) trzask(o, g, t, .2, 6000, .05, .7); } }],
+  rMarsz: [13, (o, c) => { const g = wygas(o, c, 12.4, 13); for (let i = 0; i < 27; i++) { const t = i * .48; kociol(o, g, t, i % 2 ? .3 : .6); for (const s of [.24, .36]) trzask(o, g, t + s, .22, 1900, .06, .7); } spiew(o, g, 0, [[62, 1.07], [62, .53], [65, 1.07], [69, 2.13], [67, 1.07], [65, 1.07], [64, 1.07], [62, 2.13], [69, 1.07], [69, .53], [72, 1.07], [74, 2.13], [72, 1.07], [69, 1.07], [67, 1.07], [69, 2.13], [74, 2.13], [73, 1.07], [74, 3.2]]); }],
+  // Hymn: powolny chór z dzwonami. Wypędzenie: narastający akord, uderzenie i dzwon.
+  rKosciol: [13, (o, c) => { const g = wygas(o, c, 12, 13); ['Dm', 'B', 'C', 'Dm'].forEach((a, i) => { const n = CHORY[a], t = i * 3; for (const q of n) for (const d of [0, 12]) ton(o, g, { f: hz(q + d), t, dl: 3.4, v: .13, typ: 'triangle', a: .5 }); ton(o, g, { f: hz(n[1] + 24), t, dl: 2.8, v: .16, typ: 'sine' }); ton(o, g, { f: hz(n[2] + 24) * 1.003, t: t + 1.5, dl: 2.4, v: .1, typ: 'sine' }); kociol(o, g, t, .35); }); }],
+  wypedzenie: [5.6, (o, c) => { CHORY.Dm.forEach((n, i) => { for (const d of [0, 12, 24]) ton(o, c, { f: hz(n + d), t: i * .3, dl: 4.6 - i * .3, v: .12, typ: 'triangle', a: 1.4 }); }); ton(o, c, { f: 1100, do: 60, t: 2.6, dl: 2.2, v: .22, typ: 'sawtooth' }); kociol(o, c, 2.6, 1); kociol(o, c, 2.75, .7); talerz(o, c, 2.6, .3, 2.6); ton(o, c, { f: hz(74), t: 2.7, dl: 2.8, v: .3, typ: 'sine' }); }],
+  rPortal: [13, (o, c) => { const g = wygas(o, c, 12, 13); for (const [f, v] of [[55, .3], [58.3, .2], [82, .14]]) { const s = o.createOscillator(), h = glos(o, v); s.type = 'sawtooth'; s.frequency.value = f; tor(s, filtr(o, 'lowpass', 300), h, g); s.start(); } for (let i = 0; i < 16; i++) ton(o, g, { f: hz([74, 80, 75, 81, 73, 79][i % 6]), t: .4 + i * .75, dl: 1.8, v: .12, typ: 'triangle', a: .02 }); for (const t of [2.4, 8.1]) { kociol(o, g, t, .8); ton(o, g, { f: 900, do: 180, t, dl: 1.4, v: .12, typ: 'sawtooth' }); } }],
+  wywiad: [14.4, (o, c) => { ['Dm', 'B', 'Gm', 'C'].forEach((a, i) => { const n = CHORY[a], t = i * 3.6; ton(o, c, { f: hz(n[0]), t, dl: 3, v: .3, typ: 'triangle' }); for (const [j, b] of [[1, .45], [2, .9], [3, 1.35], [2, 2.25], [3, 2.7]]) ton(o, c, { f: hz(n[j] + 12), t: t + b, dl: 1.1, v: .13, typ: 'triangle' }); for (let k = 0; k < 8; k++) trzask(o, c, t + k * .45, k % 2 ? .05 : .025, 6400, .03); }); }],
+  syrena: [1.6, (o, c) => { const s = o.createOscillator(), f = filtr(o, 'lowpass', 1900); s.type = 'square'; s.frequency.setValueAtTime(660, 0); s.frequency.linearRampToValueAtTime(980, .4); s.frequency.linearRampToValueAtTime(660, .8); s.frequency.linearRampToValueAtTime(980, 1.2); s.frequency.linearRampToValueAtTime(660, 1.6); tor(s, f, glos(o, .4), c); s.start(); }],
   mowa: [14.4, (o, c) => { for (let i = 0; i < 64; i++) { const a = ['Dm', 'B', 'Gm', 'A'][Math.floor(i / 16)]; ton(o, c, { f: hz(CHORY[a][0] - (i % 4 === 2 ? 0 : 12) + 12), t: i * .225, dl: .2, v: .22, typ: 'triangle' }); trzask(o, c, i * .225, i % 4 ? .025 : .07, 5200, .03); } }]
 };
 const nagrania = new Map(), nagraj = n => { if (!nagrania.has(n)) nagrania.set(n, (async () => { const [dl, przepis] = OPRAWA[n], o = new OfflineAudioContext(1, dl * SR, SR); przepis(o, o.destination); const b = await o.startRendering(), d = b.getChannelData(0); let m = 0; for (const x of d) m = Math.max(m, Math.abs(x)); for (let i = 0; i < d.length; i++) d[i] *= .85 / m; return b; })()); return nagrania.get(n); };
-let oprawa = null;
-// Wołane co klatkę: w to część wydania z wiadomosci.js (albo nic), v głośność od 0 do 1.
-export function graWydanie(w, v) {
-  const klucz = w && v > .01 ? w.klucz + w.zrodlo : null; if (!ctx || ctx.state !== 'running') return;
-  if (klucz !== (oprawa?.klucz ?? null)) {
-    if (oprawa) { const s = oprawa; s.stop = true; if (s.g) { s.g.gain.setTargetAtTime(0, ctx.currentTime, .12); setTimeout(() => { try { s.z.stop(); s.g.disconnect(); } catch { /* już cicho */ } }, 700); } }
-    oprawa = klucz ? { klucz, co: w.co } : null;
-    if (oprawa) { const s = oprawa, t0 = performance.now() - w.ms; nagraj(w.co).then(b => { if (s.stop) return; const od = (performance.now() - t0) / 1000; if (w.co !== 'mowa' && od >= b.duration) return; s.z = ctx.createBufferSource(); s.z.buffer = b; s.z.loop = w.co === 'mowa'; s.g = glos(ctx, 0); s.z.connect(s.g).connect(glM); s.z.start(0, od % b.duration); }).catch(e => console.warn('Dźwięk wydania:', e?.message)); }
-  }
-  if (oprawa?.g) oprawa.g.gain.setTargetAtTime(v * (oprawa.co === 'mowa' ? .22 : 1.3), ctx.currentTime, .05); scisz = klucz ? 1 - .8 * v : 1;
+// Osobny tor dla telewizji i osobny dla odgłosów zajść, każdy gra jedną rzecz naraz.
+function kanal(cel, glosnosc, tlumi) {
+  let o = null; const f = (w, v) => {
+    const klucz = w && v > .01 ? w.klucz + w.zrodlo : null, co = w && (w.dzwiek || w.co); if (!ctx || ctx.state !== 'running') return;
+    if (klucz !== (o?.klucz ?? null) && !(klucz && o?.co === co && PODKLAD.has(co))) {
+      if (o) { const s = o; s.stop = true; if (s.g) { s.g.gain.setTargetAtTime(0, ctx.currentTime, .12); setTimeout(() => { try { s.z.stop(); s.g.disconnect(); } catch { /* już cicho */ } }, 700); } }
+      o = klucz && OPRAWA[co] ? { klucz, co } : null;
+      if (o) { const s = o, t0 = performance.now() - w.ms, p = PODKLAD.has(co); nagraj(co).then(b => { if (s.stop) return; const od = (performance.now() - t0) / 1000; if (!p && od >= b.duration) return; s.z = ctx.createBufferSource(); s.z.buffer = b; s.z.loop = p; s.g = glos(ctx, 0); s.z.connect(s.g).connect(cel()); s.z.start(0, od % b.duration); }).catch(e => console.warn('Dźwięk wydania:', e?.message)); }
+    } else if (o && klucz) o.klucz = klucz;
+    if (o?.g) o.g.gain.setTargetAtTime(v * glosnosc(o.co), ctx.currentTime, .05); if (tlumi) scisz = klucz ? 1 - .8 * v : 1;
+  }; f.stan = () => o && [o.klucz, o.co, o.g?.gain.value]; return f;
+}
+// Wołane co klatkę: w to część programu z wiadomosci.js (albo nic), v głośność od 0 do 1.
+export const graWydanie = kanal(() => glM, co => PODKLAD.has(co) ? .22 : co[0] === 'r' ? .8 : 1.3, true), graZajscie = kanal(() => glO, co => co === 'syrena' ? .5 : 1.4, false);
+// Krótkie odgłosy interwencji: strzał, zatrzaśnięcie kajdanek, drzwi radiowozu.
+export function efekt(co, v) {
+  if (!ctx || ctx.state !== 'running' || v < .02) return; const g = glos(ctx, v), t = ctx.currentTime + .01; g.connect(glO); setTimeout(() => g.disconnect(), 3000);
+  if (co === 'strzal') { trzask(ctx, g, t, 2.2, 1900, .09, .5); trzask(ctx, g, t, 1.6, 420, .32, .6); trzask(ctx, g, t + .13, .25, 700, .6, .5); ton(ctx, g, { f: 170, do: 42, t, dl: .2, v: .9 }); }
+  if (co === 'strzal2') { trzask(ctx, g, t, 1.7, 2500, .06, .6); trzask(ctx, g, t, 1, 620, .2, .6); ton(ctx, g, { f: 240, do: 70, t, dl: .12, v: .5 }); }
+  if (co === 'stolik') { trzask(ctx, g, t, 1.5, 340, .14, .7); trzask(ctx, g, t + .09, .8, 900, .08, 1); }
+  if (co === 'wybuch') { trzask(ctx, g, t, 3.4, 160, 1.1, .4); trzask(ctx, g, t, 2, 900, .35, .4); ton(ctx, g, { f: 95, do: 28, t, dl: .9, v: 1.2 }); trzask(ctx, g, t + .5, .5, 2600, .7, .6); }
+  if (co === 'huk') { trzask(ctx, g, t, 2.6, 2200, .25, .4); ton(ctx, g, { f: 130, do: 40, t, dl: .4, v: .9 }); ton(ctx, g, { f: 3100, t: t + .1, dl: 1.2, v: .05 }); }
+  // Krzyk tłumu: kilkanaście krótkich głosów o różnej wysokości.
+  if (co === 'panika') for (let i = 0; i < 14; i++) { const f = 420 + (i * 137) % 520, s = t + i * .085; ton(ctx, g, { f, do: f * (i % 3 ? .72 : 1.25), t: s, dl: .35 + (i % 4) * .1, v: .09, typ: 'sawtooth', a: .05 }); trzask(ctx, g, s, .16, f * 3, .3, 3); }
+  if (co === 'kajdanki') for (const [a, f] of [[0, 4300], [.07, 5200], [.13, 4600], [.42, 4300], [.49, 5400]]) trzask(ctx, g, t + a, 1.1, f, .035, 5);
+  if (co === 'drzwi') { trzask(ctx, g, t, 1.2, 260, .16, .8); ton(ctx, g, { f: 110, do: 55, t, dl: .14, v: .5 }); }
 }
 let scisz = 1;
 
@@ -94,16 +126,24 @@ export const OTOCZENIE = {
   plac: [['wiatr', .3], ['ptaki', .2, 'dzien'], ['swierszcze', .3, 'noc'], ['rozmowy', .07], ['woda', .4, 46, 20, 13], ['ogien', .4, 16, 20, 7], ['rozmowy', .25, 33, 55, 10], ['dzwon', .16, 16, 9, 26]],
   ogrody: [['wiatr', .26], ['ptaki', .3, 'dzien'], ['swierszcze', .4, 'noc'], ['woda', .4, 23, 15, 10], ['woda', .18, 10, 24, 9], ['smok', .6, 'smok', 0, 11]],
   kuluary: [['rozmowy', .3], ['naczynia', .12]], senat: [['rozmowy', .11], ['poglos', .2]], hol: [['poglos', .25], ['rozmowy', .06]], tron: [['poglos', .28]], balowa: [['rozmowy', .16], ['naczynia', .12]],
-  gospoda: [['rozmowy', .24], ['naczynia', .2], ['ogien', .4, 13, 1, 9]], katedra: [['poglos', .4], ['dzwon', .07], ['ogien', .06]], trybunal: [['poglos', .25], ['rozmowy', .05]],
+  gospoda: [['rozmowy', .24], ['naczynia', .2], ['ogien', .4, 13, 1, 9]], katedra: [['poglos', .4], ['dzwon', .07], ['ogien', .06]], trybunal: [['poglos', .25], ['rozmowy', .05]], sadnajwyzszy: [['poglos', .22], ['klawisze', .05], ['rozmowy', .04]], trybadm: [['poglos', .22], ['klawisze', .06], ['rozmowy', .04]],
   biblioteka: CICHO, gabinet: CICHO, sypialnia: CICHO, jadalnia: [['naczynia', .1], ['ogien', .08]], prywatna: [['zegar', .1]],
   rada: [['rozmowy', .08], ['zegar', .06]], radabezp: [['rozmowy', .08], ['urzadzenia', .1]], rzad: [['rozmowy', .1], ['zegar', .06]],
   armia: [['poglos', .2], ['rozmowy', .1]], sztab: [['urzadzenia', .25], ['klawisze', .12], ['rozmowy', .08]], operacyjna: [['urzadzenia', .3], ['klawisze', .2], ['rozmowy', .06]], przesluchania: [['urzadzenia', .16], ['zegar', .14]],
-  soplicowo: [['klawisze', .22], ['rozmowy', .16]], telewizja: [['urzadzenia', .25], ['rozmowy', .04]], radio: [['urzadzenia', .14]]
+  soplicowo: [['klawisze', .22], ['rozmowy', .16]], kefo: [['wiatr', .26], ['ptaki', .08, 'dzien'], ['swierszcze', .14, 'noc'], ['odrzut', .3, 85, 32, 30], ['silnik', .22, 14, 16, 14], ['rozmowy', .1]], kefodow: [['poglos', .2], ['rozmowy', .1], ['klawisze', .06]], kefoco: [['urzadzenia', .28], ['klawisze', .16], ['rozmowy', .1]], kefoodprawa: [['urzadzenia', .12], ['rozmowy', .08]],
+  duma: [['wiatr', .5], ['wirniki', .4], ['odrzut', .22, 83, 44, 26]], dumakor: [['wirniki', .2], ['poglos', .12]], dumamostek: [['wirniki', .14], ['urzadzenia', .24], ['klawisze', .12], ['rozmowy', .06]], dumakww: [['urzadzenia', .26], ['klawisze', .16]], dumahangar: [['wirniki', .22], ['naczynia', .08], ['poglos', .22], ['urzadzenia', .1]], dumamesa: [['wirniki', .12], ['naczynia', .2], ['rozmowy', .2]],
+  konwojdo: [['silnik', .5]], konwojz: [['silnik', .5]], lotdo: [['odrzut', .5], ['wiatr', .15]], lotz: [['odrzut', .5], ['wiatr', .15]],
+  dzielnica: [['wiatr', .24], ['ptaki', .26, 'dzien'], ['swierszcze', .32, 'noc'], ['woda', .4, 44, 15, 11], ['woda', .16, 34, 52, 8], ['rozmowy', .2, 44, 40, 12], ['naczynia', .14, 11, 40, 8]], galeria: [['rozmowy', .28], ['poglos', .16], ['woda', .4, 24, 13, 12], ['naczynia', .22, 8, 26, 10]],
+  kino: [['rozmowy', .2], ['naczynia', .1]], kinosala: [['poglos', .06]],
+  restauracja: [['rozmowy', .2], ['naczynia', .24], ['ogien', .3, 14, 1, 8]], spa: [['woda', .3, 19, 6, 12], ['rozmowy', .06]], zosia: [['ogien', .3, 8, 1, 8], ['zegar', .1]], zosiapokoj: CICHO, willacisy: CICHO, willabursztyn: CICHO, willastaw: CICHO, willarozana: CICHO,
+  telewizja: [['urzadzenia', .25], ['rozmowy', .04]], radio: [['urzadzenia', .14]]
 };
 const MUZYKA = { balowa: [6, 5, 26], gospoda: [22, 13, 18] };
 
 let ctx, glM, glO, pokoj, warstwy = [], numer = 0;
 export const poziom = (() => { try { return { muzyka: .5, otoczenie: .5, ...JSON.parse(localStorage.getItem(KLUCZ)) }; } catch { return { muzyka: .5, otoczenie: .5 }; } })();
+// W kinie przy otwartym filmie milknie cała reszta.
+let cicho = false; export function sciszWszystko(v) { cicho = v; if (ctx) { glM.gain.setTargetAtTime(v ? 0 : poziom.muzyka ** 2, ctx.currentTime, .15); glO.gain.setTargetAtTime(v ? 0 : poziom.otoczenie ** 2, ctx.currentTime, .15); } }
 export function ustawPoziom(co, v) { poziom[co] = v; try { localStorage.setItem(KLUCZ, JSON.stringify(poziom)); } catch { /* tryb prywatny */ } if (ctx) { glM.gain.setTargetAtTime(poziom.muzyka ** 2, ctx.currentTime, .05); glO.gain.setTargetAtTime(poziom.otoczenie ** 2 * 1.6, ctx.currentTime, .05); } }
 // Przeglądarka pozwala na dźwięk dopiero po kliknięciu albo naciśnięciu klawisza.
 export function obudz() { if (!ctx) { try { ctx = new AudioContext(); } catch { return; } glM = glos(ctx, 0); glO = glos(ctx, 0); const k = ctx.createDynamicsCompressor(); glM.connect(k); glO.connect(k); k.connect(ctx.destination); ustawPoziom('muzyka', poziom.muzyka); if (pokoj) { const n = pokoj; pokoj = null; wejdz(n); } } if (ctx.state === 'suspended') ctx.resume(); }
@@ -141,4 +181,4 @@ export function slychac(sx, sy, noc, smok) {
   for (const w of warstwy) { if (!w.g) continue; let v = w.v; if (w.pora) v *= w.pora === 'noc' ? noc : 1 - noc; const [x, y] = w.smok ? smok || [-999, 0] : [w.x, w.y];
     if (w.smok || w.x !== null) { const d = Math.hypot(x - sx, y - sy) / w.r; v *= w.muzyka ? Math.max(.4, 1 - d * .7) : Math.max(0, 1 - d) ** 1.5; } if (w.muzyka) v *= scisz; if (w.yt) { dostrojYt(v * poziom.muzyka ** 2 * 2.4); if (slychacYt(w.n)) v = 0; } w.g.gain.setTargetAtTime(v, ctx.currentTime, .3); }
 }
-export const stanDzwieku = () => ({ wydanie: oprawa && [oprawa.klucz, oprawa.co, oprawa.g?.gain.value], stan: ctx?.state, pokoj, graja: warstwy.filter(w => w.g).map(w => [w.n, +w.g.gain.value.toFixed(3)]), braki: warstwy.filter(w => !w.g).map(w => w.n) });
+export const stanDzwieku = () => ({ wydanie: graWydanie.stan(), zajscie: graZajscie.stan(), stan: ctx?.state, pokoj, graja: warstwy.filter(w => w.g).map(w => [w.n, +w.g.gain.value.toFixed(3)]), braki: warstwy.filter(w => !w.g).map(w => w.n) });

@@ -3,10 +3,20 @@ import { NPC } from './npc.js';
 import { SCENY } from './sceny.js';
 import * as dzwiek from './dzwiek.js';
 import { zgoda, ustawZgode } from './youtube.js';
-import { odbierzTv, rysujTv, telebim, przyTelebimie, ustawEmisje, naZywo } from './tv.js';
-import { WYDANIA, CO_ILE, chwila, dlugoscWydania } from './wiadomosci.js';
+import { odbierzTv, rysujTv, telebim, przyTelebimie, ustawEmisje, naZywo, czasSerwera, ustawGosci, gosc } from './tv.js';
+import { WYDANIA, CO_ILE, chwila, dlugoscWydania, czesci } from './wiadomosci.js';
+import { REKLAMY, WYWIADY } from './ramowka.js';
+import { SADY, rozprawa } from './sady.js';
+import { PROWOKACJE, POKOJ_ZAJSCIA, zajscie } from './prowokacje.js';
+import { wMarszu } from './aktorzy.js';
+import { dodatek } from './wydanie.js';
 import { BARWY, WLOSY, SKORY, los, wygladZBazy, DOMYSLNE } from './dobor.js';
-import { podwyzszenie, P, SZ, WY, scena, patrole, postac, gest, wczytajHerby, straznik, noc, rysujNoc, rysujNuty } from './grafika.js';
+import { podwyzszenie, radiowozObraz, limuzynaObraz, P, SZ, WY, scena, patrole, postac, gest, wczytajHerby, straznik, noc, rysujNoc, rysujNuty } from './grafika.js';
+import { maszyna, rysujNiebo, podPokladem, nadGlowami, odjazd, rysujKonwoj, miejsceKonwoju, rysujLot } from './pojazdy.js';
+import { WSIADANIE } from './kefo.js';
+import { pozaKkop, bezBroni, ramiona, strzal, lufa, pozaGnoma, ramionaGnoma, rekwizyt, wybuch, lezacy } from './interwencje.js';
+import { podlacz, ustawKino, otworz as otworzKino, klatkaKina, ekranWSali, wTrakcie as seansTrwa, trwa as filmTrwa, klawisz as klawiszFilmu, SALA } from './kino.js';
+import { lektor, ustawLektora, glosy, naGlosy, czytaj, cisza } from './lektor.js';
 
 const $ = id => document.getElementById(id);
 const el = (t, a = {}, ...d) => { const e = Object.assign(document.createElement(t), a); e.append(...d.filter(x => x != null && x !== false)); return e; };
@@ -15,7 +25,7 @@ const cv = $('gra'), c = cv.getContext('2d');
 const KROK = 145;
 
 const S = { pokoj: 'plac', ja: null, admin: false, postacie: new Map(), sesja: {}, kolejki: { senat: [], tron: [] }, lista: [], goscie: true, w: null, dane: null, stawiam: null, otwarta: null, scena: null, zScena: null, npc: [], rozmowa: null };
-let klawisze = [], czekamDo = 0, ostKrok = 0, kam = null, skala = 3, zoom = 0, mysz = null, ostT = 0, ostDzwiek = 0;
+let sciemnij = 0; let klawisze = [], czekamDo = 0, ostKrok = 0, kam = null, skala = 3, zoom = 0, mysz = null, ostT = 0, ostDzwiek = 0;
 const ja = () => S.postacie.get(S.ja);
 
 // --- Komunikaty ---------------------------------------------------------------
@@ -45,12 +55,12 @@ function polacz(dane) {
   };
 }
 setInterval(() => wyslij({ t: 'ping' }), 45000);
-function naWejscie(t) { document.body.className = 'przed'; $('wejscie').hidden = false; $('admin').hidden = true; S.ja = null; S.admin = false; S.postacie.clear(); S.pokoj = 'plac'; kam = null; S.srodek = null; $('wizytowka').hidden = $('napis').hidden = $('tv').hidden = true; rozmawiaj(null); S.npc = []; S.scena = null; stawiaj(null); $('bladW').textContent = t || ''; }
+function naWejscie(t) { if ($('garderoba').open) $('garderoba').close(''); document.body.className = 'przed'; $('wejscie').hidden = false; $('admin').hidden = true; S.ja = null; S.admin = false; S.postacie.clear(); S.pokoj = 'plac'; kam = null; S.srodek = null; $('wizytowka').hidden = $('napis').hidden = $('tv').hidden = true; rozmawiaj(null); S.npc = []; S.scena = null; ustawKino(''); stawiaj(null); $('bladW').textContent = t || ''; }
 $('wyjdz').onclick = () => { clearTimeout(ponowT); sessionStorage.removeItem('kod'); if (S.w) { S.w.onclose = S.w.onmessage = null; S.w.close(); S.w = null; } S.dane = null; klawisze = []; $('tekst').value = ''; $('kod').value = ''; naWejscie(); };
 
 function wstaw(p) {
   const s = S.postacie.get(p.id);
-  if (s) { const skok = !!s.marsz || Math.abs(s.x - p.x) + Math.abs(s.y - p.y) > 1; s.marsz = null; Object.assign(s, p); if (skok) { s.ax = p.x; s.ay = p.y; s.t = 0; } if (skok || s.orszakJest !== p.orszak) { s.orszak = p.orszak; s.orszakJest = null; } }
+  if (s) { const skok = !!s.marsz || Math.abs(s.x - p.x) + Math.abs(s.y - p.y) > 1; s.marsz = null; s.prowadzona = false; Object.assign(s, p); if (skok) { s.ax = p.x; s.ay = p.y; s.t = 0; } if (skok || s.orszakJest !== p.orszak) { s.orszak = p.orszak; s.orszakJest = null; } }
   else S.postacie.set(p.id, { ...p, ax: p.x, ay: p.y, t: 0, kroki: 0 });
 }
 // Orszak staje na wolnych polach tuż za postacią, a potem idzie jej śladem.
@@ -78,8 +88,9 @@ function odbierz(d) {
     case 'pokoj': {
       proba = 0; const zmiana = d.pokoj !== S.pokoj || document.body.classList.contains('przed');
       if (document.body.classList.contains('przed')) { document.body.classList.remove('przed'); $('wejscie').hidden = true; $('bladW').textContent = ''; $('haslo').value = ''; if (S.dane.kod) sessionStorage.setItem('kod', S.dane.kod); cv.focus(); if (innerWidth < 820 && d.admin) zwin(true); }
-      Object.assign(S, { pokoj: d.pokoj, ja: d.ja, admin: d.admin, sesja: d.sesja, kolejki: d.kolejki, scena: d.scena || null }); ustawEmisje(d.wydanie, d.czas); S.maTv = d.tv !== undefined; if (S.maTv) odbierzTv(d.tv); if (zmiana) { rozmawiaj(null); if (!S.maTv && !powt) ogladaj(false); wyborTv(); }
+      Object.assign(S, { pokoj: d.pokoj, ja: d.ja, admin: d.admin, sesja: d.sesja, kolejki: d.kolejki, scena: d.scena || null }); ustawEmisje(d.wydanie, d.czas); ustawGosci(d.goscieTv); programuj(d.program); ustawKino(d.pokoj, d.kino ?? null); wyd = null; S.maTv = d.tv !== undefined; if (S.maTv) odbierzTv(d.tv); if (zmiana) { rozmawiaj(null); if (!S.maTv && !powt) ogladaj(false); wyborTv(); }
       if (zmiana || !S.npc.length) S.npc = NPC.flatMap((n, i) => n.pokoj === d.pokoj ? [{ id: 'npc:' + i, npc: true, nr: i, imie: n.imie, tytuly: [n.tytul], wyglad: n.wyglad, x: n.x, y: n.y, ax: n.x, ay: n.y, k: n.k, t: 0, kroki: 0 }] : []); S.postacie.clear(); d.postacie.forEach(wstaw);
+      S.podroz = d.podroz ? performance.now() - (d.czas - d.podroz) : null; $('podroz').hidden = !d.podroz; if (zmiana) { S.odjazd = null; cisza(); }
       if (zmiana) { kam = null; S.srodek = null; $('napis').hidden = true; const n = $('tytul'); n.style.animation = 'none'; n.offsetWidth; n.style.animation = ''; if (S.stawiam?.pokoj !== d.pokoj) stawiaj(null); }
       czekamDo = 0; $('wizytowka').hidden = true; $('admin').hidden = !S.admin; document.body.classList.toggle('rez', S.admin);
       $('nazwaPokoju').textContent = POKOJE[d.pokoj].nazwa; $('opisPokoju').textContent = POKOJE[d.pokoj].opis; $('idzDo').value = d.pokoj;
@@ -89,11 +100,14 @@ function odbierz(d) {
     case 'znika': S.postacie.delete(d.id); break;
     case 'ruch': { const s = S.postacie.get(d.id); if (!s) break; s.marsz = null; if (d.id === S.ja) { s.serwer = d; if (d.cofnij) { s.x = s.ax = d.x; s.y = s.ay = d.y; czekamDo = performance.now() + 250; } } else rusz(s, d.x, d.y, d.k); break; }
     case 'wiad': wiad(d.m); break;
+    case 'odjazd': S.odjazd = { rodzaj: d.rodzaj === 'lot' ? 'samolot' : 'konwoj', od: performance.now() }; break;
     case 'gest': { const s = S.postacie.get(d.id); if (s) s.gest = { g: d.g, do: performance.now() + 3500 }; break; }
     case 'sesja': S.sesja = d.sesja; S.kolejki = d.kolejki; sprawy(); break;
     case 'marsz': { const s = S.postacie.get(d.id); if (!s) break; s.serwer = null; s.marsz = { droga: d.droga, k: d.k, od: performance.now(), i: 0 }; if (S.scena) S.mowca = d.id; break; }
     case 'tv': odbierzTv(d.tv); break;
     case 'wydanie': ustawEmisje(d.wydanie, d.czas); break;
+    case 'program': programuj(d.program); break;
+    case 'kino': ustawKino(S.pokoj, d.kino); break;
     case 'scena': S.scena = d.scena; break;
     case 'lista': S.zScena = d.scena; S.lista = d.postacie.sort((a, b) => a.imie.localeCompare(b.imie, 'pl')); S.goscie = d.goscie; lista(); break;
     case 'zapisano': if (d.nowa) admin('steruj', { id: d.id }); powiedz('Zapisano postać.', true); break;
@@ -112,12 +126,14 @@ function wiad(m, stara) {
   else p.append(m.tekst);
   const l = $('log'), dol = l.scrollHeight - l.scrollTop - l.clientHeight < 60; l.append(p); while (l.children.length > 200) l.firstChild.remove(); if (dol) l.scrollTop = 1e9;
   if (stara) return;
+  if (['mowa', 'szept', 'edykt', 'laska'].includes(m.r) && !(S.pokoj === SALA && filmTrwa())) czytaj({ imie: m.imie, tekst: m.tekst, dl: m.dl, v: m.r === 'szept' ? .5 : 1 });
   if (m.r === 'edykt') ogloszenie(m.imie, m.tekst);
   if (m.r === 'laska') ogloszenie(POKOJE[S.pokoj].nazwa, m.tekst);
   const s = S.postacie.get(m.id) || S.npc.find(n => n.id === m.id); if (s && m.r !== 'ooc') s.dymek = { t: m.r === 'akcja' ? `* ${m.tekst} *` : m.tekst, r: m.r, do: performance.now() + Math.min(12000, 3500 + m.tekst.length * 60) };
 }
 function jako() {
   const p = ja(), j = $('jako');
+  $('wygladB').hidden = S.admin || !p; if (!p && $('garderoba').open) $('garderoba').close('');
   if (p) j.replaceChildren(S.admin ? 'Mówisz jako ' : 'Grasz jako ', el('b', { textContent: p.imie }), p.tytul && !p.gosc ? `, ${p.tytul}` : '');
   else j.replaceChildren(S.admin ? 'Mówisz jako narrator. Wybierz postać, aby mówić w jej imieniu.' : '');
   $('tryb').disabled = !p; $('gesty').hidden = !p;
@@ -134,6 +150,9 @@ for (const [g, nazwa] of Object.entries(GESTY)) { const m = el('canvas', { width
 for (const z of ['pointerdown', 'keydown']) addEventListener(z, dzwiek.obudz, true);
 $('dzwiek').onclick = () => { const o = $('suwaki'); o.hidden = !o.hidden; $('dzwiek').ariaExpanded = !o.hidden; };
 for (const [id, co] of [['glMuzyka', 'muzyka'], ['glOtoczenie', 'otoczenie']]) { $(id).value = dzwiek.poziom[co] * 100; $(id).oninput = () => dzwiek.ustawPoziom(co, $(id).value / 100); $(id).onchange = () => cv.focus(); }
+// Lektor: zgoda, głośność i głos. Głosy internetowe są podpisane, bo ich dostawca otrzymuje czytany tekst.
+const poGlosach = () => { const l = glosy(), s = $('lekGlos'), m = l.some(v => v.localService); s.replaceChildren(el('option', { value: '', textContent: 'Automatyczny (z tego komputera)' }), ...l.map(v => el('option', { value: v.voiceURI, textContent: v.name + (v.localService ? '' : ', internetowy') }))); s.value = l.some(v => v.voiceURI === lektor.glos) ? lektor.glos : ''; $('lekInfo').textContent = !lektor.wl ? '' : !globalThis.speechSynthesis ? 'Ta przeglądarka nie obsługuje czytania.' : !l.length ? 'Brak polskiego głosu. W Windows dodaje się go w Ustawieniach: Czas i język, Mowa.' : s.value && !l.find(v => v.voiceURI === s.value).localService ? 'Czytany tekst jest wysyłany do dostawcy tego głosu.' : !m && !s.value ? 'Na tym komputerze nie ma polskiego głosu. Można wybrać głos internetowy.' : ''; };
+$('zLektor').checked = lektor.wl; $('glLektor').value = lektor.v * 100; poGlosach(); naGlosy(poGlosach); $('zLektor').onchange = () => { ustawLektora({ wl: $('zLektor').checked }); poGlosach(); czytaj({ imie: 'Danusia', tekst: 'Lektor jest włączony.' }); }; $('glLektor').oninput = () => ustawLektora({ v: $('glLektor').value / 100 }); $('lekGlos').onchange = () => { ustawLektora({ glos: $('lekGlos').value }); poGlosach(); czytaj({ imie: 'Danusia', tekst: 'Tak brzmi wybrany głos.' }); };
 const poYt = () => $('zYoutube').checked = zgoda() !== 'nie'; poYt(); addEventListener('youtube', poYt); $('zYoutube').onchange = () => ustawZgode($('zYoutube').checked);
 for (const [n, id] of [['balowa', 'plBalowa'], ['gospoda', 'plGospoda']]) {
   const pole = $(id), usun = pole.nextElementSibling, stan = async () => usun.hidden = !await dzwiek.wlasnyPlik(n); stan();
@@ -187,20 +206,29 @@ function kreator(gdzie, bezKorony) {
   barwa(o, 's', 'Skóra lub futro'); barwa(o, 'w', 'Włosy lub znaczenia'); barwa(o, 'u', 'Kolor stroju'); barwa(o, 'd', 'Dodatki');
   for (const i of ['b', 'ok', 'p', 'z', 'sk']) wybor(wiecej, i, ...SZCZEGOLY[i]); for (const [i, n] of Object.entries(KOLORY)) barwaX(i, n);
   gdzie.append(el('div', { className: 'kreator' }, m, o), el('details', { className: 'szczegoly' }, el('summary', { textContent: 'Więcej szczegółów' }), wiecej)); pokaz();
-  return { daj: () => ({ ...w }), ustaw: (n, od0) => { w = od0 ? { ...PUSTY, ...n } : { ...w, ...n }; pokaz(); } };
+  return { korona: tak => { const s = o.querySelectorAll('select')[1], q = s.querySelector('[value=korona]'); if (tak && !q) s.append(el('option', { value: 'korona', textContent: NAKRYCIA.korona })); else if (!tak) q?.remove(); }, daj: () => ({ ...w }), ustaw: (n, od0) => { w = od0 ? { ...PUSTY, ...n } : { ...w, ...n }; pokaz(); } };
 }
-const kG = kreator($('kreatorG'), true), kP = kreator($('kreatorP'));
+const kG = kreator($('kreatorG'), true), kP = kreator($('kreatorP')), kW = kreator($('kreatorW'), true);
+// Gość i gracz z kodem zmieniają wygląd własnej postaci. Imię, tytuły i uprawnienia ustala administrator.
+$('wygladB').onclick = () => { const p = ja(); if (!p || S.admin) return; klawisze = []; kW.korona(p.wyglad.n === 'korona' || !!p.role?.krul); kW.ustaw(p.wyglad, true); $('garderoba').returnValue = ''; $('garderoba').showModal(); };
+$('garderoba').addEventListener('close', () => { if ($('garderoba').returnValue === 'ok' && ja() && !S.admin) { const w = kW.daj(); wyslij({ t: 'wyglad', wyglad: w }); if (S.dane?.wyglad) S.dane.wyglad = w; } cv.focus(); });
 kG.ustaw({ u: los(BARWY), w: los(WLOSY), s: los(SKORY) });
 
 // --- Reżyserka -----------------------------------------------------------------------------
-for (const [n, p] of Object.entries(POKOJE)) $('idzDo').append(el('option', { value: n, textContent: p.nazwa }));
+for (const [n, p] of Object.entries(POKOJE)) if (!p.podroz) $('idzDo').append(el('option', { value: n, textContent: p.nazwa }));
 for (const [n, [t]] of Object.entries(ORSZAKI)) $('orszakP').append(el('option', { value: n, textContent: t }));
 $('idzDo').onchange = e => { admin('pokoj', { pokoj: e.target.value }); cv.focus(); };
 function zwin(z) { $('admin').classList.toggle('zwiniety', z); $('zwin').textContent = z ? 'Rozwiń' : 'Zwiń'; $('zwin').ariaExpanded = !z; }
 $('zwin').onclick = () => zwin(!$('admin').classList.contains('zwiniety'));
 $('edykt').onclick = edykt; $('nowa').onclick = () => edytuj(); $('szukajP').oninput = () => lista();
 $('goscie').onclick = () => admin('goscie');
-$('nadajCo').append(...WYDANIA.map((w, i) => el('option', { value: i, textContent: w.tytul }))); $('nadajB').onclick = () => { admin('wydanie', { nr: +$('nadajCo').value }); $('nadajCo').selectedIndex = (+$('nadajCo').value + 1) % WYDANIA.length; powiedz('Wydanie jest na antenie. Leci w studiu, w Gospodzie i na placu.', true); cv.focus(); };
+// Spis audycji do nadania i do obejrzenia.
+const audycje = () => [el('optgroup', { label: 'Wiadomości' }, ...WYDANIA.map((w, i) => el('option', { value: i, textContent: w.tytul }))), el('optgroup', { label: 'Danusia pyta' }, ...WYWIADY.map((w, i) => el('option', { value: 'w' + i, textContent: `${w.gosc}: ${w.tytul}` }))), el('optgroup', { label: 'Reklamy' }, ...REKLAMY.map((r, i) => el('option', { value: 'r' + i, textContent: r.nazwa })))], nrAudycji = v => /^\d+$/.test(v) ? +v : v;
+$('nadajCo').append(...audycje()); $('nadajB').onclick = () => { const c = $('nadajCo'); admin('wydanie', { nr: nrAudycji(c.value) }); c.selectedIndex = (c.selectedIndex + 1) % c.options.length; powiedz('Audycja jest na antenie. Leci w studiu, w Gospodzie i na placu.', true); cv.focus(); };
+$('sprawaCo').append(...Object.entries(SADY).map(([n, s]) => el('optgroup', { label: s.nazwa }, ...s.rozprawy.map((r, i) => el('option', { value: `${n}:${i}`, textContent: `${r.syg} ${r.sprawa}` })))));
+$('sprawaB').onclick = () => { const [sala, nr] = $('sprawaCo').value.split(':'); admin('program', { co: 'rozprawa', sala, nr: +nr }); powiedz(`Sprawa wywołana. ${SADY[sala].nazwa} zaczyna rozprawę.`, true); cv.focus(); };
+$('zajscieCo').append(...PROWOKACJE.map((q, i) => el('option', { value: i, textContent: ({ plac: 'Plac', dzielnica: 'Dzielnica', galeria: 'Galeria' })[POKOJ_ZAJSCIA[i]] + ': ' + q.nazwa }))); $('zajscieB').onclick = () => { const c = $('zajscieCo'), nr = +c.value; admin('program', { co: 'zajscie', nr }); c.selectedIndex = (c.selectedIndex + 1) % c.options.length; powiedz('Zaczyna się zajście: ' + POKOJE[POKOJ_ZAJSCIA[nr]].nazwa + '.', true); cv.focus(); };
+$('stopSady').onclick = () => admin('program', { co: 'stop', czego: 'sady', tak: !S.program.stop.sady }); $('stopZajscia').onclick = () => admin('program', { co: 'stop', czego: 'zajscia', tak: !S.program.stop.zajscia });
 $('czysc').onclick = async () => { if (await zapytaj('Wyczyścić rozmowę?', `Historia rozmowy w miejscu „${POKOJE[S.pokoj].nazwa}" zniknie u wszystkich. Nie da się tego cofnąć.`, 'Wyczyść', '', false)) admin('czysc'); };
 const tuObecni = () => S.lista.filter(p => p.pokoj === S.pokoj && (p.wystawiona || p.gracz));
 function lista() {
@@ -214,7 +242,7 @@ function lista() {
     : [el('label', { textContent: 'Gotowe sceny' }), el('div', { className: 'wiersz' }, ...Object.entries(SCENY).map(([id, s]) => guzik(s.nazwa, () => { admin('scena', { id }); cv.focus(); }, '', { title: `${s.obsada.length} postaci zajmie miejsca. Po zakończeniu wrócą tam, gdzie były.` })))]));
 }
 // --- Rozmowa z osobami sterowanymi przez symulator -------------------------------------------
-const odleglosc = n => { const s = ja(); return s ? Math.max(Math.abs(s.x - n.x), Math.abs(s.y - n.y)) : S.admin ? 0 : 99; };
+const odleglosc = n => { if (n.zajeta) return 99; const s = ja(); return s ? Math.max(Math.abs(s.x - n.x), Math.abs(s.y - n.y)) : S.admin ? 0 : 99; };
 const najblizszy = () => ja() && S.npc.filter(n => odleglosc(n) <= 2).sort((a, b) => Math.hypot(a.x - ja().x, a.y - ja().y) - Math.hypot(b.x - ja().x, b.y - ja().y))[0];
 function rozmawiaj(n) {
   const w = $('rozmowa'); S.rozmowa = n || null; w.hidden = !n; if (!n) return; const d = NPC[n.nr]; n.powital = performance.now();
@@ -228,16 +256,69 @@ let powt = null;
 const wyborTv = () => { $('tvCo').options[0].disabled = !S.maTv; $('tvCo').value = powt ? powt.nr : S.maTv ? 'zywo' : ''; };
 function pusc(nr) { powt = nr === null ? null : { nr, od: Date.now() }; wyborTv(); }
 function ogladaj(v, nr = null) { $('tv').hidden = !v; if (v) pusc(nr === null && !S.maTv ? (Math.floor(Date.now() / CO_ILE) + WYDANIA.length - 1) % WYDANIA.length : nr); else { powt = null; cv.focus(); } }
-$('tvCo').append(el('option', { value: 'zywo', textContent: 'Na żywo' }), ...WYDANIA.map((w, i) => el('option', { value: i, textContent: `Wiadomości: ${w.tytul}` })));
-$('tvCo').onchange = () => { const v = $('tvCo').value; pusc(v === 'zywo' ? null : +v); $('tvCo').blur(); cv.focus(); }; $('tvZamknij').onclick = () => ogladaj(false); $('tvPrzycisk').onclick = () => { ogladaj($('tv').hidden); $('tvPrzycisk').blur(); };
+$('tvCo').append(el('option', { value: 'zywo', textContent: 'Na żywo' }), ...audycje());
+$('tvCo').onchange = () => { const v = $('tvCo').value; pusc(v === 'zywo' ? null : nrAudycji(v)); $('tvCo').blur(); cv.focus(); }; $('tvZamknij').onclick = () => ogladaj(false); $('tvPrzycisk').onclick = () => { ogladaj($('tv').hidden); $('tvPrzycisk').blur(); };
 // Dźwięk wydania: pełny w dużym oknie i w studiu, cichszy przy telebimach.
+// --- Rozprawy, zajścia na placu i wywiady: osoby i kwestie według zegara -----------------------
+let wyd = null; const aktQ = new Map();
+function programuj(p) { S.program = p || { stop: {}, sady: {}, zajscie: null }; $('stopSady').textContent = S.program.stop.sady ? 'Wznów rozprawy' : 'Wstrzymaj rozprawy'; $('stopZajscia').textContent = S.program.stop.zajscia ? 'Wznów zajścia' : 'Wstrzymaj zajścia'; }
+const DROGA_D = [[8, 4], [14, 4], [14, 7], [17, 7], [17, 6]], DROGA_G = [[13, 15], [13, 11], [22, 11], [22, 6], [23, 6]];
+function wywiadWStudiu() {
+  const w = naZywo(); if (w?.co !== 'wywiad') return null; const l = czesci(w.nr), ms = w.od + w.ms, koniec = l.at(-1).od, G = gosc(w.wyw), D = NPC.find(n => n.imie === 'Danusia'), os = { D: ['Danusia', D.tytul], G: [G.imie, G.tytul] };
+  const osoba = (id, wyglad, odc) => { const m = wMarszu(odc, ms); return m && !(id === 'G' && ms > koniec + 3100) ? [{ ...m, id: 'akt:' + id, imie: os[id][0], tytul: os[id][1], wyglad, siedzi: !m.idzie && ms < koniec }] : []; };
+  return { klucz: 'wywiad:' + w.start, ms, srodek: [20, 7], linie: l.filter(q => q.kto).map(q => ({ ...q, imie: os[q.kto][0], tytul: os[q.kto][1] })), aktorzy: [...osoba('D', D.wyglad, [{ od: 0, pkt: DROGA_D, k: 2 }, { od: koniec, pkt: [...DROGA_D].reverse(), k: 0 }]), ...osoba('G', G.wyglad, [{ od: 200, pkt: DROGA_G, k: 1 }, { od: koniec, pkt: [...DROGA_G].reverse(), k: 0 }])] };
+}
+// Gdy sąd rozpoznaje sprawy, na sali jest tylko wyznaczony skład. Pozostali sędziowie czekają poza salą, chyba że ktoś nimi gra.
+const SEDZIA = { sadnajwyzszy: /Koronnego Sądu Najwyższego/, trybadm: /KTA|Koronnego Trybunału Administracyjnego/ };
+const wolnySedzia = p => !p.gosc && !p.gracz && !p.prowadzona && p.id !== S.ja && !!SEDZIA[S.pokoj]?.test((p.tytuly || []).join('|'));
+const obecni = () => { const l = [...S.postacie.values()]; return SEDZIA[S.pokoj] && !S.program?.stop.sady ? l.filter(p => !wolnySedzia(p)) : l; };
+// Sędziego, którego ktoś odgrywa albo którego nie ma na sali, zastępuje inny z tego samego sądu.
+function skladSedziowski(imiona) {
+  const wolni = [...S.postacie.values()].filter(wolnySedzia).sort((a, b) => a.imie.localeCompare(b.imie)), rezerwa = wolni.filter(p => !imiona.includes(p.imie));
+  return imiona.map(n => wolni.find(p => p.imie === n) || rezerwa.shift() || null);
+}
+// Osoby na sali, które można wskazać myszą, razem ze składem przy stole.
+const wskazywalne = () => [...obecni(), ...(wyd?.akt || []).filter(o => o.osoba).map(o => ({ ...o.osoba, x: o.x / P, y: o.y / P })), ...S.npc];
+// Zwraca to, co dzieje się teraz w tym pomieszczeniu, i raz wypowiada każdą kwestię.
+function wydarzenia(t) {
+  const n = S.pokoj, g = S.program || { stop: {}, sady: {} }, czas = czasSerwera(), z = document.body.classList.contains('przed') ? null : SADY[n] ? !g.stop.sady && rozprawa(n, czas, g.sady[n], skladSedziowski, obecni().filter(p => p.y === 3).map(p => p.x)) : POKOJ_ZAJSCIA.includes(n) ? !g.stop.zajscia && zajscie(czas, g.zajscie, n) : n === 'telewizja' ? wywiadWStudiu() : null;
+  const D = S.npc.find(q => q.imie === 'Danusia'); if (D) D.zajeta = !!z && n === 'telewizja'; if (n === 'galeria') for (const q of S.npc) q.zajeta = !!z?.ukryj; if ((z?.klucz || null) !== (wyd?.klucz || null)) { wyd = z ? { klucz: z.klucz, n: 0 } : null; aktQ.clear(); $('opisPokoju').textContent = z?.opis || POKOJE[n].opis; }
+  if (!z) return null;
+  const akt = z.aktorzy.map(a => { let q = aktQ.get(a.id); if (q?.imie !== a.imie) aktQ.set(a.id, q = { id: a.id, imie: a.imie, tytuly: a.osoba?.tytuly || [a.tytul].filter(Boolean), wyglad: a.wyglad || S.npc.find(n => n.imie === a.imie)?.wyglad, akt: !a.osoba }); return { q, osoba: a.osoba, x: a.x * P, y: a.y * P, z: (a.y + 1) * P, k: a.k, idzie: a.idzie, f: a.krok, dod: a.dod, rece: a.rece, skuty: a.skuty, kleczy: a.kleczy, poza: a.poza, strona: a.strona, wsiada: a.wsiada, mala: a.mala, lezy: a.lezy, calun: a.calun, nosze: a.nosze, ranny: a.ranny, bezNazwy: a.bezNazwy, ...(a.siedzi ? a.wstal ? { sied: -1, wstal: 10 } : { sied: a.k } : { sied: -1 }) }; });
+  wyd.akt = akt;
+  for (; wyd.n < z.linie.length && z.linie[wyd.n].od <= z.ms; wyd.n++) {
+    const l = z.linie[wyd.n]; const { imie, tytul } = l, kto = !z.pojazdy && obecni().find(p => p.imie === imie && !p.gosc);
+    const minelo = z.ms - l.od, cel = aktQ.get('akt:' + l.kto) || kto || S.npc.find(q => q.imie === l.imie); wiad({ r: 'mowa', imie, tytul, tekst: l.tekst, dl: l.dl, czas: Date.now() - minelo }, minelo > 1500);
+    if (minelo < l.dl && cel) { cel.dymek = { t: l.tekst, r: 'mowa', do: t + l.dl - minelo - 150 }; wyd.mowca = cel; }
+  }
+  // Strzały, kajdanki i drzwi radiowozu, tym cichsze, im dalej.
+  wyd.d ??= 0; const j = ja(), [sx, sy] = z.srodek || [0, 0], bl = j ? Math.max(0, 1 - Math.hypot(j.x - sx, j.y - sy) / 34) : 1; for (; z.dzwieki && wyd.d < z.dzwieki.length && z.dzwieki[wyd.d].od <= z.ms; wyd.d++) if (z.ms - z.dzwieki[wyd.d].od < 400) dzwiek.efekt(z.dzwieki[wyd.d].co, bl);
+  return { ...z, akt };
+}
+let lekTv = null;
 function sluchajTv(s, p) {
   const okno = !$('tv').hidden, t = powt && Date.now() - powt.od; if (powt && t >= dlugoscWydania(powt.nr)) { if (S.maTv) pusc(null); else ogladaj(false); }
   const w = powt ? chwila(powt.nr, Date.now() - powt.od) : S.maTv ? naZywo() : null; let v = okno || S.pokoj === 'telewizja' ? 1 : 0;
   if (!v && w && (s || kam)) { const [x, y] = s ? [s.x + .5, s.y + .5] : [(kam[0] + cv.width / skala / 2) / P, (kam[1] + cv.height / skala / 2) / P]; for (const [a, b, c, d] of p.telebimy) v = Math.max(v, .6 * Math.max(0, 1 - Math.hypot((a + c / 2) / P - x, (b + d) / P - y) / 13)); }
+  let sy = 0; if (S.syrena) { const [x, y] = s ? [s.x, s.y] : S.syrena.m; sy = S.syrena.v * Math.max(0, 1 - Math.hypot(x - S.syrena.m[0], y - S.syrena.m[1]) / 34); } dzwiek.graZajscie(sy ? { klucz: S.syrena.co, zrodlo: '', co: S.syrena.co, ms: S.syrena.ms } : null, sy);
   dzwiek.graWydanie(w && { ...w, zrodlo: powt ? 'p' : 'z' }, document.body.classList.contains('przed') ? 0 : v);
+  if (w?.tekst && v > .12 && lekTv !== w.klucz && !document.body.classList.contains('przed')) { lekTv = w.klucz; if (w.ms < 1500) czytaj({ imie: w.co === 'wywiad' && w.kto !== 'D' ? gosc(w.wyw).imie : 'Danusia', tekst: w.tekst, dl: w.dl ? w.dl - w.ms : 0, v, wTle: v < 1 }); }
   // W studiu Danusia czyta wydanie na głos.
   if (S.pokoj === 'telewizja' && !powt && w?.co === 'mowa') { const n = S.npc.find(n => n.imie === 'Danusia'); if (n && n.wyd !== w.klucz) { n.wyd = w.klucz; n.dymek = { t: w.tekst, r: 'mowa', do: performance.now() + w.dl - w.ms }; } }
+}
+// Limuzyna rządowa i samolot transportowy: wsiada się klawiszem E albo dotknięciem pojazdu.
+const przyPojezdzie = () => { const s = ja(); return s && (POKOJE[S.pokoj].odjazdy || []).find(({ strefa: [x, y, a, b] }) => s.x >= x && s.y >= y && s.x < x + a && s.y < y + b); };
+$('podroz').lastChild.onclick = () => { wyslij({ t: 'wysiadz' }); cv.focus(); };
+// Obraz podróży zajmuje cały widok; wypowiedzi pasażerów pojawiają się nad pojazdem.
+function podrozuj(t, W, H, dpr) {
+  const p = POKOJE[S.pokoj], o = p.podroz, ms = Math.max(0, t - (S.podroz ?? t)), z = Math.max(1, Math.round(Math.min(W / (26 * P), H / (15 * P)) * 2) / 2 + Math.min(0, zoom * .25)), ciemno = noc(), lewa = S.admin && !$('admin').classList.contains('zwiniety') && innerWidth > 820 ? 310 * dpr : 0; let sx = (W + lewa) / 2, sy = H / 2;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = ciemno > .5 ? '#1d2d2c' : '#47703a'; c.fillRect(0, 0, W, H);
+  if (o.rodzaj === 'konwoj') { const x = miejsceKonwoju(o, ms) * P, y = 11 * P, w = W / z, a = Math.max((lewa ? 8 - lewa / z : 8), Math.min(p.w * P - w - 8, x - (sx / z))); c.setTransform(z, 0, 0, z, Math.round(-a * z), Math.round(sy - y * z)); rysujKonwoj(c, scena(S.pokoj), o, ms, limuzynaObraz, ciemno, () => rysujNoc(c, S.pokoj)); sx = (x - a) * z; sy += (16 * P - y - 44) * z; }
+  else { c.setTransform(z, 0, 0, z, sx, sy); rysujLot(c, o, ms, W / z + lewa / z, H / z, scena, ciemno, n => rysujNoc(c, n)); sy -= 60 * z; }
+  c.setTransform(1, 0, 0, 1, 0, 0); c.textAlign = 'center'; c.textBaseline = 'middle'; const f = Math.round(14 * dpr); let dol = sy;
+  for (const s of S.postacie.values()) { const d = s.dymek; if (!d) continue; if (t > d.do) { s.dymek = null; continue; } c.font = `${f}px "Trebuchet MS", sans-serif`; const l = lamDymek(`${s.imie}: ${d.t}`, 300 * dpr), w = Math.max(...l.map(v => c.measureText(v).width)) + 18 * dpr, h = l.length * f * 1.25 + 10 * dpr, a = Math.max(lewa + 6, Math.min(W - w - 6, sx - w / 2)), b = Math.max(6, dol - h); c.fillStyle = '#1d1720'; c.fillRect(a - 2, b - 2, w + 4, h + 4); c.fillStyle = '#fffaf0'; c.fillRect(a, b, w, h); c.fillStyle = '#241a28'; l.forEach((v, n) => c.fillText(v, a + w / 2, b + 5 * dpr + f * 1.25 * (n + .5))); dol = b - 8 * dpr; }
+  const zostalo = Math.ceil((WSIADANIE - ms) / 1000), osoby = [...S.postacie.values()].map(s => s.imie).join(', '), opis = zostalo > 0 ? `${o.rodzaj === 'lot' ? 'Start' : 'Odjazd'} za ${zostalo} s. Na pokładzie: ${osoby}` : `${p.opis}. Na pokładzie: ${osoby}`; if ($('podroz').firstChild.textContent !== opis) $('podroz').firstChild.textContent = opis;
+  if (t - ostDzwiek > 250) { ostDzwiek = t; dzwiek.wejdz(document.body.classList.contains('przed') ? null : S.pokoj); dzwiek.slychac(0, 0, ciemno, null); }
 }
 const obokTv = () => ja() && $('tv').hidden && !najblizszy() && przyTelebimie(S.pokoj, ja());
 function zagadnij(n) { if (odleglosc(n) > 3) return powiedz(`Podejdź bliżej, aby porozmawiać. ${n.imie} czeka.`); $('wizytowka').hidden = true; rozmawiaj(n); }
@@ -277,11 +358,12 @@ const KIER = { ArrowDown: 0, KeyS: 0, ArrowLeft: 1, KeyA: 1, ArrowRight: 2, KeyD
 const pisze = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.querySelector('dialog[open]');
 addEventListener('keydown', e => {
   if (document.body.classList.contains('przed') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (klawiszFilmu(e)) return;
   if (e.key === 'Escape') { stawiaj(null); rozmawiaj(null); $('wizytowka').hidden = true; if (document.activeElement === $('tekst')) cv.focus(); return; }
   if (pisze()) return;
   if (e.code in KIER) { e.preventDefault(); const k = KIER[e.code]; if (!klawisze.includes(k)) klawisze.unshift(k); }
   else if (e.key === 'Enter' && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); $('tekst').focus(); }
-  else if (e.code === 'KeyE') { const n = S.rozmowa ? null : najblizszy(); if (n || S.rozmowa) { e.preventDefault(); rozmawiaj(n); } else if (!$('tv').hidden) ogladaj(false); else if (obokTv()) { e.preventDefault(); ogladaj(true); } }
+  else if (e.code === 'KeyE') { const n = S.rozmowa ? null : najblizszy(); if (n || S.rozmowa) { e.preventDefault(); rozmawiaj(n); } else if (przyPojezdzie()) { e.preventDefault(); wyslij({ t: 'wsiadz' }); } else if (!$('tv').hidden) ogladaj(false); else if (obokTv()) { e.preventDefault(); ogladaj(true); } else if (S.pokoj === SALA) { e.preventDefault(); ogladaj(false); otworzKino(); } }
   else if (S.rozmowa && /^[1-9]$/.test(e.key)) { const q = NPC[S.rozmowa.nr].pytania[e.key - 1]; if (q) wyslij({ t: 'npc', nr: S.rozmowa.nr, q: e.key - 1 }); }
   else if (S.admin && /^[1-9]$/.test(e.key)) { const p = tuObecni()[e.key - 1]; if (p) admin('steruj', { id: p.id }); }
 });
@@ -315,7 +397,9 @@ cv.addEventListener('pointerdown', e => {
   const b = cv.getBoundingClientRect(), d = cv.width / b.width, wx = ((e.clientX - b.left) * d / skala + kam[0]) / P, wy = ((e.clientY - b.top) * d / skala + kam[1]) / P, x = Math.floor(wx), y = Math.floor(wy);
   if (S.stawiam) { admin('postaw', { id: S.stawiam.id, pokoj: S.pokoj, x, y }); return stawiaj(null); }
   if (telebim(S.pokoj, wx, wy) && ![...S.postacie.values(), ...S.npc].some(p => Math.abs(p.x + .5 - wx) < .6 && wy > p.y - .45 && wy < p.y + 1)) return ogladaj(true);
-  const q = [...S.postacie.values(), ...S.npc].filter(p => p.id !== S.ja && Math.abs(p.x + .5 - wx) < .6 && wy > p.y - .45 && wy < p.y + 1).sort((a, b) => b.y - a.y)[0];
+  const ek = scena(S.pokoj).rzeczy.find(r => r.kino)?.kino; if (ek && wx * P >= ek[0] && wx * P <= ek[0] + ek[2] && wy * P >= ek[1] && wy * P <= ek[1] + ek[3]) { ogladaj(false); return otworzKino(); }
+  const q = wskazywalne().filter(p => p.id !== S.ja && Math.abs(p.x + .5 - wx) < .6 && wy > p.y - .45 && wy < p.y + 1).sort((a, b) => b.y - a.y)[0];
+  { const o = !q && przyPojezdzie(); if (o && wx >= o.pojazd[0] && wy >= o.pojazd[1] - .5 && wx < o.pojazd[0] + o.pojazd[2] && wy < o.pojazd[1] + o.pojazd[3] + 1) return wyslij({ t: 'wsiadz' }); }
   if (q?.npc) return zagadnij(q);
   if (q) return wizytowka(q, e.clientX - b.left, e.clientY - b.top, b);
 });
@@ -330,44 +414,66 @@ function lamDymek(t, max) { const l = []; let w = ''; for (const s of t.split(' 
 function klatka(t) {
   requestAnimationFrame(klatka); const dpr = devicePixelRatio || 1, W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr); if (!W || !H) return;
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  chodz(t); const { p, tlo, rzeczy, telebimy } = scena(S.pokoj), obrazTv = (telebimy.length || !$('tv').hidden) && rysujTv(t); if (!$('tv').hidden) { const q = $('tvObraz').getContext('2d'); q.drawImage(powt ? rysujTv(t, powt) : obrazTv, 0, 0); } sluchajTv(ja(), scena(S.pokoj)); skala = Math.max(1, Math.min(Math.round(5 * dpr), Math.max(Math.round(Math.min(W / ((innerWidth < 820 ? 11 : 17) * P), H / (12 * P))), Math.floor(Math.min((W - (S.admin && innerWidth > 820 ? 310 * dpr : 0)) / ((p.w + 1) * P), H / ((p.h + 2) * P)))) + zoom)); const vw = W / skala, vh = H / skala, s = ja();
+  if (klatkaKina(!document.body.classList.contains('przed'))) { ostT = t; return; }
+  if (POKOJE[S.pokoj]?.podroz) return podrozuj(t, W, H, dpr);
+  chodz(t); const { p, tlo, rzeczy, telebimy } = scena(S.pokoj), obrazTv = (telebimy.length || !$('tv').hidden) && rysujTv(t); if (!$('tv').hidden) { const q = $('tvObraz').getContext('2d'); q.drawImage(powt ? rysujTv(t, powt) : obrazTv, 0, 0); } sluchajTv(ja(), scena(S.pokoj)); const dz = wydarzenia(t); S.syrena = dz?.graj >= 0 && dz.graj < 5400 ? { v: 1, m: dz.srodek, co: 'wypedzenie', ms: dz.graj } : dz?.syrena ? { v: dz.syrena, m: dz.srodek, co: 'syrena', ms: 0 } : null; skala = p.caly ? Math.max(1, Math.floor(Math.min((W - (S.admin && innerWidth > 820 && !$('admin').classList.contains('zwiniety') ? 310 * dpr : 0)) / ((p.w + .5) * P), H / ((p.h + .5) * P)) * 2) / 2 + Math.max(0, zoom)) : Math.max(1, Math.min(Math.round(5 * dpr), Math.max(Math.round(Math.min(W / ((innerWidth < 820 ? 11 : 17) * P), H / (12 * P))), Math.floor(Math.min((W - (S.admin && innerWidth > 820 ? 310 * dpr : 0)) / ((p.w + 1) * P), H / ((p.h + 2) * P)))) + zoom)); const vw = W / skala, vh = H / skala, s = ja();
   // Panel reżyserki zasłania lewą część obrazu, więc środek widoku jest przesunięty.
   const lewa = S.admin && !$('admin').classList.contains('zwiniety') && innerWidth > 820 ? 310 * dpr / skala : 0;
-  let cx = p.w * P / 2, cy = p.h * P / 2; if (s) { const [a, b] = gdzie(s, t); cx = a * P + P / 2; cy = b * P + 4; } else if (S.srodek) [cx, cy] = S.srodek; else if (S.scena) { const m = S.postacie.get(S.scena.stoi) || S.postacie.get(S.mowca); if (m) { S.mowca = m.id; cx = m.x * P + P / 2; cy = m.y * P + 4; } }
+  let cx = p.w * P / 2, cy = p.h * P / 2; if (s) { const [a, b] = gdzie(s, t); cx = a * P + P / 2; cy = b * P + 4; } else if (S.srodek) [cx, cy] = S.srodek; else if (S.scena) { const m = S.postacie.get(S.scena.stoi) || S.postacie.get(S.mowca); if (m) { S.mowca = m.id; cx = m.x * P + P / 2; cy = m.y * P + 4; } } else if (dz) { const m = dz.srodek || (wyd.mowca && [wyd.mowca.x, wyd.mowca.y]); if (m?.[0] >= 0) { cx = m[0] * P + P / 2; cy = m[1] * P + 4; } }
   const os = (sr, wid, roz, m) => roz + 2 * 8 <= wid - m ? roz / 2 - (wid + m) / 2 : Math.max(-8 - m, Math.min(roz + 8 - wid, sr - (wid + m) / 2)), cel = [os(cx, vw, p.w * P, lewa), os(cy, vh, p.h * P, 0)];
   if (!kam) kam = cel; else kam = kam.map((v, i) => Math.abs(cel[i] - v) < .3 ? cel[i] : v + (cel[i] - v) * .18);
   const ox = -Math.round(kam[0] * skala), oy = -Math.round(kam[1] * skala);
-  c.setTransform(1, 0, 0, 1, 0, 0); const dwor = S.pokoj === 'plac' || p.dwor, ciemno = noc(); c.fillStyle = dwor ? '#47703a' : '#17121d'; c.fillRect(0, 0, W, H); if (dwor && ciemno) { c.fillStyle = `rgba(12,16,52,${.68 * ciemno})`; c.fillRect(0, 0, W, H); } c.imageSmoothingEnabled = false; c.setTransform(skala, 0, 0, skala, ox, oy); c.drawImage(tlo, 0, 0);
+  c.setTransform(1, 0, 0, 1, 0, 0); const dwor = S.pokoj === 'plac' || p.dwor, ciemno = noc(); c.fillStyle = dwor ? '#47703a' : '#17121d'; c.fillRect(0, 0, W, H); if (dwor && ciemno) { c.fillStyle = `rgba(12,16,52,${.68 * ciemno})`; c.fillRect(0, 0, W, H); } c.imageSmoothingEnabled = false; c.setTransform(skala, 0, 0, skala, ox, oy); if (p.niebo) { rysujNiebo(c, -ox / skala - 1, -oy / skala - 1, vw + 2, vh + 2, czasSerwera() * .02 % 1e7, 0); podPokladem(c, t); } c.drawImage(tlo, 0, 0);
+  // Uchylone drzwi pokoju narad, gdy przechodzi nimi skład.
+  if (dz?.drzwi) { const [x, y] = dz.drzwi.map(v => v * P); c.fillStyle = '#120d16'; c.fillRect(x + 1, y - 13, 14, 29); c.fillStyle = '#6b4a2c'; c.fillRect(x + 1, y - 13, 3, 29); c.fillStyle = 'rgba(255,214,130,.28)'; c.fillRect(x + 4, y - 13, 11, 29); }
   // Pary z balu krążą w tańcu, dopóki nikt ich nie przejmie.
   const tance = new Map(); if (S.scena?.id === 'bal') for (const [imie, x, y, , para] of SCENY.bal.obsada) if (para !== undefined) tance.set(imie, [x, y, para]);
   const osobno = q => { const [x, y, idzie] = gdzie(q, t), d = tance.get(q.imie);
     if (d && !idzie && q.id !== S.ja && !q.gracz && q.x === d[0] && q.y === d[1]) { const sr = SCENY.bal.obsada.find(o => o[4] === d[2])[1] + .5, f = t / 900 + d[2] * .8 + (d[0] > sr ? 0 : Math.PI), a = Math.cos(f), b = Math.sin(f); return { q, taniec: true, x: (sr + a * .5) * P, y: (y + b * .28) * P, z: (y + b * .28 + 1) * P, sied: -1, k: Math.abs(a) > .5 ? (a > 0 ? 1 : 2) : b > 0 ? 3 : 0, f: 1 + Math.floor(t / 300 + d[2]) % 2 }; }
     const sied = idzie || S.scena?.stoi === q.id ? -1 : siedzenie(p, q.x, q.y); return { q, x: x * P, y: y * P, z: (y + 1) * P, idzie, sied, ...(S.scena?.stoi === q.id && !idzie && siedzenie(p, q.x, q.y) >= 0 && { k: siedzenie(p, q.x, q.y), wstal: 10 }) }; };
-  const os2 = [...S.postacie.values(), ...S.npc].map(osobno).sort((a, b) => a.z - b.z); let i = 0;
-  const swita = [...S.postacie.values()].flatMap(s => { if (s.orszak && s.orszakJest !== s.orszak || !s.orszak && s.swita?.length) zbierzOrszak(s); return (s.swita || []).map(f => { const [x, y, idzie] = gdzie(f, t), kr = idzie ? 1 + f.kroki % 2 : 0; return { obraz: postac(f.wyglad, f.k, kr), krok: kr === 1 ? 1 : 0, x: x * P, y: y * P, z: (y + 1) * P - .1 }; }); });
+  const os2 = [...[...obecni(), ...S.npc.filter(q => !q.zajeta)].map(osobno), ...(dz?.akt || [])].sort((a, b) => a.z - b.z); let i = 0;
+  const swita = obecni().flatMap(s => { if (s.orszak && s.orszakJest !== s.orszak || !s.orszak && s.swita?.length) zbierzOrszak(s); return (s.swita || []).map(f => { const [x, y, idzie] = gdzie(f, t), kr = idzie ? 1 + f.kroki % 2 : 0; return { obraz: postac(f.wyglad, f.k, kr), krok: kr === 1 ? 1 : 0, x: x * P, y: y * P, z: (y + 1) * P - .1 }; }); });
   const osoba = o => {
+    if (o.rys) return o.rys();
     if (o.duzy) { c.fillStyle = 'rgba(20,10,25,.3)'; c.fillRect(Math.round(o.x) - 26, o.z - 6, 78, 8); return c.drawImage(o.duzy, Math.round(o.x * skala) / skala + P / 2 - o.smok.w / 2, Math.round(o.y * skala) / skala + P - o.smok.h + 2); }
     if (o.obraz) { const px = Math.round(o.x * skala) / skala + (P - SZ) / 2; c.fillStyle = 'rgba(20,10,25,.28)'; c.fillRect(px + 9, o.z - 4, 16, 3); return c.drawImage(o.obraz, px, Math.round(o.y * skala) / skala + P - WY - 2 - o.krok); }
-    const k = o.sied >= 0 ? o.sied : o.k ?? o.q.k, f = o.f ?? (o.idzie ? 1 + o.q.kroki % 2 : 0), g = postac(o.q.wyglad, k, f), px = Math.round(o.x * skala) / skala + (P - SZ) / 2, wyzej = podwyzszenie(o.q.wyglad, S.pokoj, o.x / P, o.y / P, o.sied >= 0);
-    if (o.wstal) c.drawImage(g, 0, 0, SZ, WY - 2, px, o.y + P - WY - 2 - o.wstal, SZ, WY - 2); else if (o.sied < 0) { c.fillStyle = 'rgba(20,10,25,.28)'; c.fillRect(px + 11, o.z - 4, 12, 3); c.drawImage(g, px, Math.round(o.y * skala) / skala + P - WY - 2 - wyzej - ((o.idzie || o.taniec) && f === 1 ? 1 : 0)); } else c.drawImage(g, 0, 0, SZ, WY - 4, px, o.y - wyzej - (o.sied === 3 ? 15 : 14), SZ, WY - 4);
+    const k = o.sied >= 0 ? o.sied : o.k ?? o.q.k, f = o.f ?? (o.idzie ? 1 + o.q.kroki % 2 : 0), g = postac(o.poza ? bezBroni(o.q.wyglad) : o.q.wyglad, k, f), px = Math.round(o.x * skala) / skala + (P - SZ) / 2, wyzej = podwyzszenie(o.q.wyglad, S.pokoj, o.x / P, o.y / P, o.sied >= 0);
+    if (o.lezy) return lezacy(c, g, SZ, WY, Math.round(o.x) + P / 2, Math.round(o.y) + P - 5, o);
+    // Wsiadanie do radiowozu: zatrzymany pochyla się i znika w drzwiach.
+    if (o.wsiada) { const n = Math.round(14 * Math.min(1, o.wsiada)); c.globalAlpha = Math.max(0, 1 - o.wsiada ** 3); c.drawImage(g, 0, 0, SZ, WY - n, px, Math.round(o.y) + P - WY - 2 + n, SZ, WY - n); c.globalAlpha = 1; return; }
+    const kuca = o.poza === 'skuwa' || o.poza === 'opatruje' ? 4 : 0; if (kuca) { c.fillStyle = 'rgba(20,10,25,.28)'; c.fillRect(px + 9, o.z - 4, 16, 3); c.drawImage(g, 0, 0, SZ, WY - 4, px, Math.round(o.y) + P - WY + 2, SZ, WY - 4); } else if (o.kleczy) { c.fillStyle = 'rgba(20,10,25,.28)'; c.fillRect(px + 8, o.z - 4, 18, 3); const u = o.mala ? 3 : 7; c.drawImage(g, 0, 0, SZ, WY - u, px, o.y + P - WY - 2 + u, SZ, WY - u); } else if (o.wstal) c.drawImage(g, 0, 0, SZ, WY - 2, px, o.y + P - WY - 2 - o.wstal, SZ, WY - 2); else if (o.sied < 0) { c.fillStyle = 'rgba(20,10,25,.28)'; c.fillRect(px + 11, o.z - 4, 12, 3); c.drawImage(g, px, Math.round(o.y * skala) / skala + P - WY - 2 - wyzej - ((o.idzie || o.taniec) && f === 1 ? 1 : 0)); } else c.drawImage(g, 0, 0, SZ, WY - 4, px, o.y - wyzej - (o.sied === 3 ? 15 : 14), SZ, WY - 4);
+    // Dodatki uczestników zajść: rogi, uszy, uniesione ręce i kajdanki.
+    if (o.q.akt) { const y = Math.round(o.y * skala) / skala + P - WY - 2 - (o.idzie && f === 1 ? 1 : 0) + (o.kleczy ? o.mala ? 3 : 7 : 0); if (o.dod && k === 0) dodatek(c, o.dod, px, y, 1); const b = (kk, a, d, w, h) => { c.fillStyle = kk; c.fillRect(px + 9 + a, y + 12 + d + kuca, w, h); }; if (o.rece || o.skuty) (o.mala ? ramionaGnoma : ramiona)(b, o.q.wyglad, k, o); if (o.poza) o.mala ? pozaGnoma(b, o.poza, k, o.q.wyglad) : pozaKkop(b, o.poza, k, o.strona, o.q.wyglad); if (o.ranny && k !== 3) { b('#c02a2a', 11, 13, 3, 3); b('#f6f2ea', 11, 14, 3, 1); } }
     if (o.q.id === S.ja) { c.fillStyle = '#ffd866'; const b = Math.round(Math.sin(t / 250)); c.fillRect(px + 15, o.y - 20 + b, 4, 1); c.fillRect(px + 16, o.y - 19 + b, 2, 1); }
   };
-  const ruch = [...os2, ...swita, ...patrole(S.pokoj)].sort((a, b) => a.z - b.z);
-  for (const r of rzeczy) { while (i < ruch.length && ruch[i].z < r.z) osoba(ruch[i++]); c.drawImage(r.c, r.x, r.y); if (r.ekran >= 0) { c.imageSmoothingEnabled = true; c.drawImage(obrazTv, ...telebimy[r.ekran]); c.imageSmoothingEnabled = false; } } while (i < ruch.length) osoba(ruch[i++]); rysujNoc(c, S.pokoj); rysujNuty(c, S.pokoj);
+  const wozy = (dz?.pojazdy || []).map(w => ({ rys: () => { c.drawImage(radiowozObraz(w.k, t), Math.round(w.x * P * skala) / skala, (w.y + 1) * P - 42); }, z: (w.y + 1) * P })), tr = dz?.transparent, baner = tr ? [{ z: tr.y * P, rys: () => { c.font = '700 11px "Trebuchet MS", sans-serif'; const w = c.measureText(tr.tekst).width + 16, x = tr.x * P - w / 2, y = tr.y * P - 38 + Math.round(Math.sin(t / 400)); for (const a of [x + 2, x + w - 5]) { c.fillStyle = '#5a3a24'; c.fillRect(a, y, 3, 56); } c.fillStyle = '#1d1720'; c.fillRect(x - 1, y - 1, w + 2, 18); c.fillStyle = '#fff4dc'; c.fillRect(x, y, w, 16); c.fillStyle = '#b0242e'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(tr.tekst, tr.x * P, y + 8.5); } }] : [];
+  let blask = null; if (dz?.swiatlo) { const w = dz.swiatlo, [mx, my] = dz.srodek, v = Math.max(0, Math.min(1, w.v)); blask = () => { const X = mx * P + P / 2, Y = my * P + 6, g = c.createRadialGradient(X, Y, 4, X, Y, 60 + 150 * v); g.addColorStop(0, `rgba(255,250,215,${.9 * v})`); g.addColorStop(.45, `rgba(255,226,130,${.5 * v})`); g.addColorStop(1, 'rgba(255,220,120,0)'); c.fillStyle = g; c.fillRect(X - 230, Y - 230, 460, 460);
+    for (const [x, y] of w.demony) { const a = x * P + P / 2, b = y * P; c.fillStyle = `rgba(255,248,205,${.75 * v})`; c.fillRect(a - 9, b - 190, 18, 212); for (let i = 0; i < 16; i++) { const f = Math.max(0, w.ms) / 2200, q = i * 2.4; c.fillStyle = i % 3 ? `rgba(120,50,190,${1 - f})` : `rgba(30,16,46,${1 - f})`; if (w.ms > 0) c.fillRect(a + Math.cos(q) * (4 + f * 34) - 2, b + Math.sin(q) * (10 + f * 20) - f * 26, 4, 4); } } }; }
+  const ruch = [...os2, ...swita, ...wozy, ...baner, ...(dz?.rekwizyty || []).map(r => ({ z: (r.y + (r.co === 'osmalenie' || r.co === 'zakupy' || r.co === 'bron' ? .05 : 1)) * P - .5, rys: () => rekwizyt(c, r, r.x * P, r.y * P) })), ...(dz?.bezStrazy ? [] : patrole(S.pokoj))].sort((a, b) => a.z - b.z);
+  let ekranKina = null; const wLocie = []; for (const r of rzeczy) { if (r.straz && dz?.bezStrazy) continue; while (i < ruch.length && ruch[i].z < r.z) osoba(ruch[i++]); if (r.ruchome === S.odjazd?.rodzaj && r.ruchome) { const q = odjazd(r.ruchome, t - S.odjazd.od); if (q && !q.wys) c.drawImage(r.c, r.x + q.dx, r.y); else if (q) wLocie.push([r, q.wys]); continue; } c.drawImage(r.c, r.x, r.y); if (r.kino) { ekranKina = r.kino; ekranWSali(c, r.kino, t); } if (r.ekran >= 0) { c.imageSmoothingEnabled = true; c.drawImage(obrazTv, ...telebimy[r.ekran]); c.imageSmoothingEnabled = false; } } while (i < ruch.length) osoba(ruch[i++]);
+  for (const [{ x, y }, wys] of wLocie) { const r = { x, y, c: maszyna('transportowiecLot') }, k = 1 + wys * .02, w = r.c.width * k, a = r.x - (w - r.c.width) / 2; c.globalAlpha = Math.max(0, .34 - wys * .014); c.filter = 'brightness(0)'; c.drawImage(r.c, a + wys * 6, r.y + wys * 5, w, r.c.height * k); c.filter = 'none'; c.globalAlpha = 1; c.drawImage(r.c, a, r.y - wys * wys * 2.2, w, r.c.height * k); }
+  nadGlowami(c, S.pokoj, czasSerwera()); rysujNoc(c, S.pokoj); rysujNuty(c, S.pokoj);
+  if (blask) blask();
+  // Podczas seansu na sali jest ciemno, a poświata ekranu pada na pierwsze rzędy.
+  if (ekranKina) { sciemnij += ((seansTrwa() ? 1 : 0) - sciemnij) * .04; const [x, y, w, h] = ekranKina; if (sciemnij > .01) { c.fillStyle = `rgba(6,4,14,${.62 * sciemnij})`; c.beginPath(); c.rect(0, 0, p.w * P, p.h * P); c.rect(x, y, w, h); c.fill('evenodd'); const g = c.createLinearGradient(0, y + h, 0, y + h + 190); g.addColorStop(0, `rgba(150,170,230,${.26 * sciemnij})`); g.addColorStop(1, 'rgba(150,170,230,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(x, y + h); c.lineTo(x + w, y + h); c.lineTo(x + w + 60, y + h + 190); c.lineTo(x - 60, y + h + 190); c.fill(); } }
+  for (const s of dz?.strzaly || []) { const [a, b] = lufa(s.poza, s.k, s.mala); strzal(c, s.x * P + (P - SZ) / 2 + 9 + a, s.y * P + P - WY + 10 + b, s.cel && [s.cel[0] * P + P / 2, s.cel[1] * P - 2], s.ms, 1, s.k === 2 ? 1 : -1, s.tynk); }
+  for (const q of dz?.loty || []) { c.fillStyle = 'rgba(20,10,25,.3)'; c.fillRect(q.x * P + 9, q.y * P + P - 4, 6, 2); c.fillStyle = '#1d1720'; c.fillRect(Math.round(q.x * P + 9), Math.round(q.y * P + P - 9 - q.h), 6, 6); c.fillStyle = '#7a8a5a'; c.fillRect(Math.round(q.x * P + 10), Math.round(q.y * P + P - 8 - q.h), 4, 4); }
+  for (const w of dz?.wybuchy || []) wybuch(c, w.x * P + P / 2, w.y * P + P - 6, w.co, w.ms, w.dl);
   if (t - ostDzwiek > 250) { ostDzwiek = t; const d = !document.body.classList.contains('przed'), sm = p.patrole?.some(q => q.kto === 'smok') && patrole(S.pokoj).find(q => q.duzy); dzwiek.wejdz(d ? S.pokoj : null); dzwiek.slychac(s ? s.x : (kam[0] + vw / 2) / P, s ? s.y : (kam[1] + vh / 2) / P, ciemno, sm && [sm.x / P, sm.y / P]); }
   // Osoby przy wejściu witają się same, najwyżej raz na minutę; zbyt daleka rozmowa się zamyka.
-  if (s) { if (S.rozmowa && odleglosc(S.rozmowa) > 3) rozmawiaj(null); for (const n of S.npc) if (odleglosc(n) <= 2 && !n.dymek && !(t - n.powital < 60000)) { n.powital = t; const w = NPC[n.nr].powitanie; n.dymek = { t: w, r: 'mowa', do: t + 3500 + w.length * 50 }; } }
+  if (s) { if (S.rozmowa && odleglosc(S.rozmowa) > 3) rozmawiaj(null); for (const n of S.npc) if (odleglosc(n) <= 2 && !n.dymek && !(t - n.powital < 60000)) { n.powital = t; const w = NPC[n.nr].powitanie; n.dymek = { t: w, r: 'mowa', do: t + 3500 + w.length * 50 }; czytaj({ imie: n.imie, tekst: w, wTle: true }); } }
   // Napisy rysowane są w pełnej rozdzielczości ekranu, żeby były czytelne.
   c.setTransform(1, 0, 0, 1, 0, 0); c.textAlign = 'center'; c.textBaseline = 'middle'; const fs = Math.round(12 * dpr);
   if (!document.body.classList.contains('przed')) {
-    c.font = `${fs}px "Trebuchet MS", sans-serif`; const tabl = []; for (const [x, y, d] of p.napisy || []) { const a = x * P * skala + ox, b = y * P * skala + oy, w = c.measureText(d).width + 12 * dpr; c.fillStyle = 'rgba(23,18,29,.82)'; c.fillRect(a - w / 2, b - fs * .75, w, fs * 1.5); c.fillStyle = '#f0cf85'; c.fillText(d, a, b); } for (const [k, d] of Object.entries(p.przejscia)) if (d.napis) { const [x, y] = k.split(',').map(Number), w = c.measureText(d.napis).width + 12 * dpr, dwa = p.przejscia[(x + 1) + ',' + y] ? 1 : .5; let a = (x + dwa) * P * skala + ox, b = (y + (y < 3 || S.pokoj === 'plac' ? -.1 : .5)) * P * skala + oy; a = Math.max(w / 2 + lewa * skala + 4, Math.min(W - w / 2 - 4, a)); while (tabl.some(([e, f, g]) => Math.abs(a - e) < (w + g) / 2 + 2 && Math.abs(b - f) < fs * 1.5)) b += fs * 1.6; tabl.push([a, b, w]); c.fillStyle = 'rgba(23,18,29,.82)'; c.fillRect(a - w / 2, b - fs * .75, w, fs * 1.5); c.fillStyle = '#f0cf85'; c.fillText(d.napis, a, b); }
+    c.font = `${fs}px "Trebuchet MS", sans-serif`; const tabl = []; for (const [x, y, d] of p.napisy || []) { const a = x * P * skala + ox, b = y * P * skala + oy, w = c.measureText(d).width + 12 * dpr; c.fillStyle = 'rgba(23,18,29,.82)'; c.fillRect(a - w / 2, b - fs * .75, w, fs * 1.5); c.fillStyle = '#f0cf85'; c.fillText(d, a, b); } for (const [k, d] of Object.entries(p.przejscia)) if (d.napis) { const [x, y] = k.split(',').map(Number), w = c.measureText(d.napis).width + 12 * dpr, dwa = p.przejscia[(x + 1) + ',' + y] ? 1 : .5; let a = (x + dwa) * P * skala + ox, b = (y + (y < 3 || p.ulica ? -.1 : .5)) * P * skala + oy; a = Math.max(w / 2 + lewa * skala + 4, Math.min(W - w / 2 - 4, a)); while (tabl.some(([e, f, g]) => Math.abs(a - e) < (w + g) / 2 + 2 && Math.abs(b - f) < fs * 1.5)) b += fs * 1.6; tabl.push([a, b, w]); c.fillStyle = 'rgba(23,18,29,.82)'; c.fillRect(a - w / 2, b - fs * .75, w, fs * 1.5); c.fillStyle = '#f0cf85'; c.fillText(d.napis, a, b); }
     // Gdy jest ciasno, zostają tylko imiona najważniejsze: własne, mówcy, wskazane myszą, potem gracze.
     const waga = o => o.q.id === S.ja ? 9 : mysz && Math.abs(o.x / P + .5 - mysz[0]) < .6 && mysz[1] > o.y / P - .45 && mysz[1] < o.y / P + 1 ? 10 : o.q.dymek ? 8 : S.sesja.glos?.id === o.q.id ? 7 : o.q.npc ? 5 : o.q.gracz ? 6 : 1, zajete = []; let wskazana = null;
     for (const o of [...os2].sort((q, r) => waga(r) - waga(q))) {
+      if (o.bezNazwy) continue;
       const x = (o.x + P / 2) * skala + ox, y = (o.z + (o.sied === 3 ? 4 : 3)) * skala + oy; c.font = `${o.q.id === S.ja ? '700 ' : ''}${fs}px "Trebuchet MS", sans-serif`; const w = c.measureText(o.q.imie).width / 2 + 3 * dpr;
       if (waga(o) === 10) { wskazana = [o, x, y]; zajete.push([x, y, w]); continue; }
       if (zajete.some(z => Math.abs(z[1] - y) < fs * 1.1 && Math.abs(z[0] - x) < z[2] + w)) continue; zajete.push([x, y, w]);
-      c.lineWidth = 3 * dpr; c.strokeStyle = 'rgba(23,18,29,.9)'; c.lineJoin = 'round'; c.strokeText(o.q.imie, x, y); c.fillStyle = o.q.id === S.ja ? '#ffd866' : S.sesja.glos?.id === o.q.id && S.pokoj === 'senat' ? '#8fe39a' : o.q.gosc ? '#d5c8d8' : o.q.npc ? '#a8dcc8' : '#fff'; c.fillText(o.q.imie, x, y);
+      c.lineWidth = 3 * dpr; c.strokeStyle = 'rgba(23,18,29,.9)'; c.lineJoin = 'round'; c.strokeText(o.q.imie, x, y); c.fillStyle = o.q.id === S.ja ? '#ffd866' : S.sesja.glos?.id === o.q.id && S.pokoj === 'senat' ? '#8fe39a' : o.q.gosc ? '#d5c8d8' : o.q.npc ? '#a8dcc8' : o.q.akt ? '#f0d8a8' : '#fff'; c.fillText(o.q.imie, x, y);
     }
     // Wskazana myszą postać: od razu widać, kto to i jakie nosi tytuły.
     cv.style.cursor = S.stawiam ? 'crosshair' : wskazana ? 'pointer' : 'default';
@@ -376,8 +482,10 @@ function klatka(t) {
       const h = (u.length ? 28 : 24) * dpr + u.length * ms * 1.35, a = Math.max(lewa * skala + 4, Math.min(W - w - 4, x - w / 2)), b = Math.max(4, Math.min(H - h - 4, y - fs * .8)); c.fillStyle = '#f0cf85'; c.fillRect(a - dpr, b - dpr, w + 2 * dpr, h + 2 * dpr); c.fillStyle = '#231a2b'; c.fillRect(a, b, w, h);
       c.font = `700 ${g}px "Trebuchet MS", sans-serif`; c.fillStyle = '#fff'; c.fillText(o.q.imie, a + w / 2, b + 13 * dpr); c.font = mala; c.fillStyle = '#d5c8d8'; u.forEach((v, n) => c.fillText(v, a + w / 2, b + 24 * dpr + ms * 1.35 * (n + .5)));
     }
-    if (obokTv()) { const [a, b, w0] = telebimy[0], x = Math.max(lewa * skala + 90 * dpr, Math.min(W - 90 * dpr, (a + w0 / 2) * skala + ox)), y = Math.max(fs, b * skala + oy - fs), tekst = 'E: oglądaj TVKorona'; c.font = `700 ${fs}px "Trebuchet MS", sans-serif`; const w = c.measureText(tekst).width + 12 * dpr; c.fillStyle = 'rgba(23,18,29,.88)'; c.fillRect(x - w / 2, y - fs * .8, w, fs * 1.6); c.fillStyle = '#f0c64a'; c.fillText(tekst, x, y); }
-    const blisko = !S.rozmowa && najblizszy();
+    if (obokTv()) { const j = ja(), dal = q => Math.hypot(q[0] + q[2] / 2 - j.x * P, q[1] + q[3] - j.y * P), [a, b, w0] = [...telebimy].sort((q, w) => dal(q) - dal(w))[0], x = Math.max(lewa * skala + 90 * dpr, Math.min(W - 90 * dpr, (a + w0 / 2) * skala + ox)), y = Math.max(fs, b * skala + oy - fs), tekst = 'E: oglądaj TVKorona'; c.font = `700 ${fs}px "Trebuchet MS", sans-serif`; const w = c.measureText(tekst).width + 12 * dpr; c.fillStyle = 'rgba(23,18,29,.88)'; c.fillRect(x - w / 2, y - fs * .8, w, fs * 1.6); c.fillStyle = '#f0c64a'; c.fillText(tekst, x, y); }
+    if (ekranKina && !S.rozmowa) { const tekst = seansTrwa() ? 'E: oglądaj w dużym oknie' : 'E: wybierz film'; c.font = `700 ${fs}px "Trebuchet MS", sans-serif`; const w = c.measureText(tekst).width + 12 * dpr, x = Math.max(lewa * skala + w / 2 + 4, Math.min(W - w / 2 - 4, (ekranKina[0] + ekranKina[2] / 2) * skala + ox)), y = Math.min(H - fs * 2, Math.max(fs * 2, (ekranKina[1] + ekranKina[3] + 7) * skala + oy)); c.fillStyle = 'rgba(23,18,29,.88)'; c.fillRect(x - w / 2, y - fs * .8, w, fs * 1.6); c.fillStyle = '#f0c64a'; c.fillText(tekst, x, y); }
+    const blisko = !S.rozmowa && najblizszy(), wsiad = !S.rozmowa && !blisko && przyPojezdzie();
+    if (wsiad) { const s0 = os2.find(o => o.q.id === S.ja); if (s0) { c.font = `700 ${fs}px "Trebuchet MS", sans-serif`; const w = c.measureText(wsiad.napis).width + 12 * dpr, x = Math.max(lewa * skala + w / 2 + 4, Math.min(W - w / 2 - 4, (s0.x + P / 2) * skala + ox)), y = (s0.y - 26) * skala + oy; c.fillStyle = 'rgba(23,18,29,.88)'; c.fillRect(x - w / 2, y - fs * .8, w, fs * 1.6); c.fillStyle = '#f0cf85'; c.fillText(wsiad.napis, x, y); } }
     for (const o of os2) {
       if (o.q === blisko && !o.q.dymek) { const x = (o.x + P / 2) * skala + ox, y = (o.y - 22) * skala + oy, tekst = 'E: porozmawiaj'; c.font = `700 ${fs}px "Trebuchet MS", sans-serif`; const w = c.measureText(tekst).width + 12 * dpr; c.fillStyle = 'rgba(23,18,29,.88)'; c.fillRect(x - w / 2, y - fs * .8, w, fs * 1.6); c.fillStyle = '#a8dcc8'; c.fillText(tekst, x, y); }
       const x = (o.x + P / 2) * skala + ox; let y = (o.y - 14 - (o.wstal || 0)) * skala + oy; const g = o.q.gest; if (g) { if (t < g.do) { gest(c, g.g, x, y, Math.max(1, Math.round(skala * .8))); y -= 16 * skala * .8; } else o.q.gest = null; }
@@ -387,6 +495,8 @@ function klatka(t) {
     }
   }
 }
+
+podlacz({ zegar: czasSerwera, wyslij, naCiszej: v => { dzwiek.sciszWszystko(v); if (v) { cisza(); klawisze = []; } }, prawo: k => !!k && (S.admin || k.kto === S.ja) });
 
 // --- Wejście ---------------------------------------------------------------------------------------
 let sposob; function zakladka(z) { sposob = z; document.querySelectorAll('[data-z]').forEach(b => { b.classList.toggle('wybrany', b.dataset.z === z); b.ariaPressed = b.dataset.z === z; }); document.querySelectorAll('[data-s]').forEach(d => d.hidden = d.dataset.s !== z); $('bladW').textContent = ''; }
