@@ -67,3 +67,12 @@ Przeglądarkowa platforma do odgrywania ról: Plac Krulewski, Senat z kuluarami,
 | `public/youtube.js` | odtwarzacz YouTube w sali balowej i Gospodzie |
 | `public/sceny.js` | gotowe sceny i kwestie |
 | `public/gra.js` | sterowanie, czat, reżyserka administratora |
+
+## Archiwum TVKorona
+
+Osobna strona z nagraniami TVKorona (`archiwum-tv/`). Używa silnika z `public/`, ale nie łączy się z serwerem symulatora, więc może stać na dowolnym hostingu plików.
+
+- **Podgląd:** dwuklik w `Podgląd archiwum TVKorona.cmd`. Strona powstaje w `archiwum-tv/strona` i działa pod adresem http://127.0.0.1:8794, dopóki okno jest otwarte.
+- **Worker:** `archiwum-tv/wrangler.jsonc` (`archiwum-tvkorona`). Przy połączeniu z GitHubem w Cloudflare: katalog główny `archiwum-tv`, budowanie `node ../narzedzia/archiwum.mjs`, wdrożenie `npx wrangler deploy`. Katalog główny musi być ustawiony, bo `wrangler.jsonc` w głównym katalogu repozytorium należy do symulatora.
+- `node narzedzia/archiwum.mjs --osoby=ws://127.0.0.1:8790/ws` zapisuje najpierw aktualny wygląd osób z działającego lokalnie symulatora (`archiwum-tv/osoby.json`).
+- Scenariusze obrad są w `public/obrady.js`. Nowe nagranie pojawia się i w symulatorze, i w archiwum.

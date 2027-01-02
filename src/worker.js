@@ -4,6 +4,7 @@ import { NPC } from '../public/npc.js';
 import { SCENY, DANUSIA } from '../public/sceny.js';
 import { emisja, jestAudycja } from '../public/wiadomosci.js';
 import { WYWIADY } from '../public/ramowka.js';
+import { imionaObrad } from '../public/obrady.js';
 import { SADY } from '../public/sady.js';
 import { WSIADANIE } from '../public/kefo.js';
 import { PROWOKACJE } from '../public/prowokacje.js';
@@ -117,6 +118,8 @@ export class Swiat extends DurableObject {
   online(id) { return this.gniazda().some(([, s]) => !s.admin && s.id === id); }
   obecna(p) { return p.wystawiona || this.online(p.id); }
   // Wygląd i urząd osób zapraszanych do wywiadów TVKorona.
+  // Wygląd osób z nagrań obrad; klient pyta o niego dopiero wtedy, gdy takie nagranie leci.
+  obsadaTv() { const o = {}, chce = new Set(imionaObrad); for (const p of this.postacie.values()) if (!p.gosc && chce.has(p.imie)) o[p.imie] = { wyglad: p.wyglad }; return o; }
   goscieTv() { const o = {}; for (const { gosc } of WYWIADY) { const p = [...this.postacie.values()].find(p => p.imie === gosc && !p.gosc); if (p) o[gosc] = { wyglad: p.wyglad, tytul: p.tytul }; } return o; }
   publiczna(p) { return { id: p.id, imie: p.imie, tytul: p.tytul, tytuly: p.tytuly || (p.tytul ? [p.tytul] : []), wyglad: p.wyglad, x: p.x, y: p.y, k: p.k, role: p.role, orszak: p.orszak, gosc: !!p.gosc, gracz: this.online(p.id), ...(POKOJE[p.pokoj]?.sad && this.prowadzona(p.id) && { prowadzona: true }) }; }
   // W sądach wszyscy muszą wiedzieć, którego sędziego odgrywa administrator, bo tylko taki zostaje na sali poza składem.
@@ -232,6 +235,7 @@ export class Swiat extends DurableObject {
     if (d.t === 'krok') { if (p && !POKOJE[p.pokoj].podroz) this.krok(w, p, d.k); return; }
     if (!this.limit(w, 'akcja', s.admin ? 30 : 6, s.admin ? 15 : 1.2)) return this.blad(w, 'Za szybko. Odczekaj chwilę.');
     if (s.admin && d.t === 'admin') return this.administracja(w, s, d);
+    if (d.t === 'obsadaTv') return this.limit(w, 'obsadaTv', 3, .2) && this.wyslij(w, { t: 'obsadaTv', obsada: this.obsadaTv() });
     if (d.t === 'mow') return this.mow(w, s, p, d);
     if (d.t === 'wsiadz') return this.wsiadz(w, p);
     if (d.t === 'wysiadz') return p?.podroz && this.dojazd(p.id, p.podroz.od);

@@ -78,6 +78,8 @@ const OPRAWA = {
   tylowka: [11.6, (o, c) => { ['B', 'C', 'Dm', 'Gm'].forEach((a, i) => { takt(o, c, i * 1.8, a, .95); talerz(o, c, i * 1.8, .3); }); spiew(o, c, 0, [[74, 1.5], [77, .5], [82, 2], [79, 1.5], [76, .5], [84, 2], [81, 1.5], [79, .5], [77, 1], [76, 1], [79, 1], [81, 1], [82, 1], [84, 1]]); werbel(o, c, 5.4, 1.8); final(o, c, 7.2, 4); }],
   przerywnik: [1.5, (o, c) => { trzask(o, c, 0, .4, 1400, .5, .5); for (const n of [50, 62, 69]) blacha(o, c, n, .05, .22, .1); for (const n of [50, 62, 66, 74]) blacha(o, c, n, .32, .9, .1); kociol(o, c, .05, .6); kociol(o, c, .32, .9); }],
   // Reklamy, plansza, podkład wywiadu i syrena radiowozu.
+  // Oklaski na sali: wiele krótkich klaśnięć, które narastają i cichną.
+  brawa: [5.2, (o, c) => { for (let i = 0; i < 620; i++) { const t = i / 620 * 4.7, s = Math.min(1, t / .8) * Math.min(1, (4.9 - t) / 1.8); trzask(o, c, t + Math.random() * .06, (.12 + Math.random() * .2) * s, 900 + Math.random() * 1500, .035, 1.1); } }],
   blok: [1.9, (o, c) => { [62, 66, 69, 74, 78, 81, 86].forEach((n, i) => ton(o, c, { f: hz(n), t: i * .08, dl: 1.1, v: .2, typ: 'triangle' })); talerz(o, c, .5, .15, 1); }],
   rGospoda: [13, (o, c) => { const g = wygas(o, c, 12.4, 13); zagraj(o, g, MELODIE.gospoda); }], rBal: [13, (o, c) => { const g = wygas(o, c, 12.2, 13); zagraj(o, g, MELODIE.balowa); }],
   rMedia: [13, (o, c) => { const g = wygas(o, c, 12.4, 13), A = ['Dm', 'B', 'C', 'Dm']; for (let i = 0; i < 100; i++) { const n = CHORY[A[Math.floor(i / 16) % 4]], t = i * .125; ton(o, g, { f: hz(n[[1, 2, 3, 2][i % 4]] + (i % 8 > 3 ? 24 : 12)), t, dl: .16, v: .12, typ: 'square' }); if (i % 4 === 0) { ton(o, g, { f: 130, do: 42, t, dl: .22, v: .5 }); ton(o, g, { f: hz(n[0] - 12), t, dl: .4, v: .2, typ: 'sawtooth' }); } if (i % 4 === 2) trzask(o, g, t, .2, 6000, .05, .7); } }],
@@ -104,7 +106,7 @@ function kanal(cel, glosnosc, tlumi) {
   }; f.stan = () => o && [o.klucz, o.co, o.g?.gain.value]; return f;
 }
 // Wołane co klatkę: w to część programu z wiadomosci.js (albo nic), v głośność od 0 do 1.
-export const graWydanie = kanal(() => glM, co => PODKLAD.has(co) ? .22 : co[0] === 'r' ? .8 : 1.3, true), graZajscie = kanal(() => glO, co => co === 'syrena' ? .5 : 1.4, false);
+export const graWydanie = kanal(() => glM, co => PODKLAD.has(co) ? .22 : co === 'brawa' ? .6 : co[0] === 'r' ? .8 : 1.3, true), graZajscie = kanal(() => glO, co => co === 'syrena' ? .5 : 1.4, false);
 // Krótkie odgłosy interwencji: strzał, zatrzaśnięcie kajdanek, drzwi radiowozu.
 export function efekt(co, v) {
   if (!ctx || ctx.state !== 'running' || v < .02) return; const g = glos(ctx, v), t = ctx.currentTime + .01; g.connect(glO); setTimeout(() => g.disconnect(), 3000);

@@ -3,9 +3,10 @@ import { NPC } from './npc.js';
 import { SCENY } from './sceny.js';
 import * as dzwiek from './dzwiek.js';
 import { zgoda, ustawZgode } from './youtube.js';
-import { odbierzTv, rysujTv, telebim, przyTelebimie, ustawEmisje, naZywo, czasSerwera, ustawGosci, gosc } from './tv.js';
+import { odbierzTv, rysujTv, telebim, przyTelebimie, ustawEmisje, naZywo, czasSerwera, ustawGosci, gosc, ustawObsadeTv, maObsadeTv } from './tv.js';
 import { WYDANIA, CO_ILE, chwila, dlugoscWydania, czesci } from './wiadomosci.js';
 import { REKLAMY, WYWIADY } from './ramowka.js';
+import { OBRADY } from './obrady.js';
 import { SADY, rozprawa } from './sady.js';
 import { PROWOKACJE, POKOJ_ZAJSCIA, zajscie } from './prowokacje.js';
 import { wMarszu } from './aktorzy.js';
@@ -105,6 +106,7 @@ function odbierz(d) {
     case 'sesja': S.sesja = d.sesja; S.kolejki = d.kolejki; sprawy(); break;
     case 'marsz': { const s = S.postacie.get(d.id); if (!s) break; s.serwer = null; s.marsz = { droga: d.droga, k: d.k, od: performance.now(), i: 0 }; if (S.scena) S.mowca = d.id; break; }
     case 'tv': odbierzTv(d.tv); break;
+    case 'obsadaTv': ustawObsadeTv(d.obsada); break;
     case 'wydanie': ustawEmisje(d.wydanie, d.czas); break;
     case 'program': programuj(d.program); break;
     case 'kino': ustawKino(S.pokoj, d.kino); break;
@@ -223,7 +225,7 @@ $('zwin').onclick = () => zwin(!$('admin').classList.contains('zwiniety'));
 $('edykt').onclick = edykt; $('nowa').onclick = () => edytuj(); $('szukajP').oninput = () => lista();
 $('goscie').onclick = () => admin('goscie');
 // Spis audycji do nadania i do obejrzenia.
-const audycje = () => [el('optgroup', { label: 'Wiadomości' }, ...WYDANIA.map((w, i) => el('option', { value: i, textContent: w.tytul }))), el('optgroup', { label: 'Danusia pyta' }, ...WYWIADY.map((w, i) => el('option', { value: 'w' + i, textContent: `${w.gosc}: ${w.tytul}` }))), el('optgroup', { label: 'Reklamy' }, ...REKLAMY.map((r, i) => el('option', { value: 'r' + i, textContent: r.nazwa })))], nrAudycji = v => /^\d+$/.test(v) ? +v : v;
+const audycje = () => [el('optgroup', { label: 'Obrady Senatu' }, ...OBRADY.map((o, i) => el('option', { value: 'o' + i, textContent: o.tytul }))), el('optgroup', { label: 'Wiadomości' }, ...WYDANIA.map((w, i) => el('option', { value: i, textContent: w.tytul }))), el('optgroup', { label: 'Danusia pyta' }, ...WYWIADY.map((w, i) => el('option', { value: 'w' + i, textContent: `${w.gosc}: ${w.tytul}` }))), el('optgroup', { label: 'Reklamy' }, ...REKLAMY.map((r, i) => el('option', { value: 'r' + i, textContent: r.nazwa })))], nrAudycji = v => /^\d+$/.test(v) ? +v : v;
 $('nadajCo').append(...audycje()); $('nadajB').onclick = () => { const c = $('nadajCo'); admin('wydanie', { nr: nrAudycji(c.value) }); c.selectedIndex = (c.selectedIndex + 1) % c.options.length; powiedz('Audycja jest na antenie. Leci w studiu, w Gospodzie i na placu.', true); cv.focus(); };
 $('sprawaCo').append(...Object.entries(SADY).map(([n, s]) => el('optgroup', { label: s.nazwa }, ...s.rozprawy.map((r, i) => el('option', { value: `${n}:${i}`, textContent: `${r.syg} ${r.sprawa}` })))));
 $('sprawaB').onclick = () => { const [sala, nr] = $('sprawaCo').value.split(':'); admin('program', { co: 'rozprawa', sala, nr: +nr }); powiedz(`Sprawa wywołana. ${SADY[sala].nazwa} zaczyna rozprawę.`, true); cv.focus(); };
@@ -295,14 +297,15 @@ function wydarzenia(t) {
   wyd.d ??= 0; const j = ja(), [sx, sy] = z.srodek || [0, 0], bl = j ? Math.max(0, 1 - Math.hypot(j.x - sx, j.y - sy) / 34) : 1; for (; z.dzwieki && wyd.d < z.dzwieki.length && z.dzwieki[wyd.d].od <= z.ms; wyd.d++) if (z.ms - z.dzwieki[wyd.d].od < 400) dzwiek.efekt(z.dzwieki[wyd.d].co, bl);
   return { ...z, akt };
 }
-let lekTv = null;
+let lekTv = null, obsadaOd = 0;
 function sluchajTv(s, p) {
   const okno = !$('tv').hidden, t = powt && Date.now() - powt.od; if (powt && t >= dlugoscWydania(powt.nr)) { if (S.maTv) pusc(null); else ogladaj(false); }
   const w = powt ? chwila(powt.nr, Date.now() - powt.od) : S.maTv ? naZywo() : null; let v = okno || S.pokoj === 'telewizja' ? 1 : 0;
   if (!v && w && (s || kam)) { const [x, y] = s ? [s.x + .5, s.y + .5] : [(kam[0] + cv.width / skala / 2) / P, (kam[1] + cv.height / skala / 2) / P]; for (const [a, b, c, d] of p.telebimy) v = Math.max(v, .6 * Math.max(0, 1 - Math.hypot((a + c / 2) / P - x, (b + d) / P - y) / 13)); }
   let sy = 0; if (S.syrena) { const [x, y] = s ? [s.x, s.y] : S.syrena.m; sy = S.syrena.v * Math.max(0, 1 - Math.hypot(x - S.syrena.m[0], y - S.syrena.m[1]) / 34); } dzwiek.graZajscie(sy ? { klucz: S.syrena.co, zrodlo: '', co: S.syrena.co, ms: S.syrena.ms } : null, sy);
+  if (w?.co === 'obrady' && !maObsadeTv() && Date.now() - obsadaOd > 5000) { obsadaOd = Date.now(); wyslij({ t: 'obsadaTv' }); }
   dzwiek.graWydanie(w && { ...w, zrodlo: powt ? 'p' : 'z' }, document.body.classList.contains('przed') ? 0 : v);
-  if (w?.tekst && v > .12 && lekTv !== w.klucz && !document.body.classList.contains('przed')) { lekTv = w.klucz; if (w.ms < 1500) czytaj({ imie: w.co === 'wywiad' && w.kto !== 'D' ? gosc(w.wyw).imie : 'Danusia', tekst: w.tekst, dl: w.dl ? w.dl - w.ms : 0, v, wTle: v < 1 }); }
+  if (w?.tekst && v > .12 && lekTv !== w.klucz && !document.body.classList.contains('przed')) { lekTv = w.klucz; if (w.ms < 1500) czytaj({ imie: w.co === 'wywiad' && w.kto !== 'D' ? gosc(w.wyw).imie : w.mowca || 'Danusia', tekst: w.tekst, dl: w.dl ? w.dl - w.ms : 0, v, wTle: v < 1 }); }
   // W studiu Danusia czyta wydanie na głos.
   if (S.pokoj === 'telewizja' && !powt && w?.co === 'mowa') { const n = S.npc.find(n => n.imie === 'Danusia'); if (n && n.wyd !== w.klucz) { n.wyd = w.klucz; n.dymek = { t: w.tekst, r: 'mowa', do: performance.now() + w.dl - w.ms }; } }
 }

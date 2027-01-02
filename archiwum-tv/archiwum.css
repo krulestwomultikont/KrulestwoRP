@@ -1,0 +1,44 @@
+:root { --tlo: #17121d; --panel: #241b2c; --panel2: #32263c; --linia: #4a3a56; --tekst: #f3e9d6; --cichy: #b9a9b8; --zloto: #dcb052; --czerw: #a3293d; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--tlo); color: var(--tekst); font: 16px/1.5 "Trebuchet MS", "Segoe UI", sans-serif; }
+h1, h2, h3, button { font-family: Consolas, "DejaVu Sans Mono", monospace; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 22px; color: var(--zloto); }
+h2 { font-size: 20px; margin-top: 14px; }
+h3 { font-size: 16px; color: var(--zloto); margin: 18px 0 8px; }
+#gora { display: flex; gap: 14px; align-items: center; padding: 14px 20px; background: var(--panel); border-bottom: 3px solid var(--czerw); }
+#gora p, #opis { color: var(--cichy); font-size: 14px; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; max-width: 1400px; margin: 0 auto; padding: 20px; align-items: start; }
+#ekran { position: relative; background: #000; border: 2px solid var(--zloto); }
+#obraz { display: block; width: 100%; aspect-ratio: 16 / 9; cursor: pointer; }
+#start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 84px; height: 84px; font-size: 32px; padding: 0 0 0 6px; background: var(--zloto); color: #241503; }
+#ekran:fullscreen { display: grid; place-items: center; border: 0; }
+#ekran:fullscreen #obraz { width: min(100vw, 177.78vh); }
+button, input { font: inherit; color: inherit; }
+button { font-family: Consolas, "DejaVu Sans Mono", monospace; font-size: 14px; background: var(--panel2); border: 2px solid var(--linia); padding: 8px 12px; cursor: pointer; }
+button:hover { border-color: var(--zloto); }
+button[aria-current=true] { border-color: var(--zloto); background: #46324a; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+input[type=range] { accent-color: var(--zloto); }
+#czas { width: 100%; margin: 10px 0 6px; display: block; }
+#pulpit { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 14px; }
+#pulpit label { display: flex; gap: 6px; align-items: center; }
+#glosnosc { width: 90px; }
+#zegar { font-variant-numeric: tabular-nums; color: var(--cichy); }
+.luz { flex: 1; }
+#rozdzialy { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+#zapis { border-top: 2px solid var(--linia); padding-top: 10px; }
+summary { cursor: pointer; color: var(--zloto); }
+#stenogram { max-width: 75ch; }
+#stenogram h4 { margin: 16px 0 2px; font-size: 15px; }
+#stenogram h4 small { color: var(--cichy); font-weight: 400; }
+#stenogram button { display: block; width: 100%; text-align: left; font: inherit; background: none; border: 0; border-left: 3px solid transparent; padding: 3px 10px; }
+#stenogram button:hover { background: var(--panel); }
+#stenogram button[aria-current=true] { border-color: var(--zloto); background: var(--panel); }
+#lista h3:first-child { margin-top: 0; }
+#lista button { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 5px; margin-bottom: 6px; font: inherit; font-size: 14px; line-height: 1.35; background: var(--panel); }
+#lista canvas { width: 112px; height: 63px; background: #000; display: block; }
+#lista small { display: block; color: var(--cichy); }
+.blad { padding: 20px; }
+@media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); padding: 12px; } .luz { display: none; } }

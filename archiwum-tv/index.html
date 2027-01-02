@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Archiwum transmisji TVKorona: obrady Senatu Koronnego, Wiadomości i wywiady Danusi.">
+  <title>Archiwum TVKorona</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="archiwum.css">
+</head>
+<body>
+<header id="gora"><img src="herby/korona.png" alt="" width="40" height="44"><div><h1>Archiwum TVKorona</h1><p>Transmisje z obrad Senatu, Wiadomości i wywiady</p></div></header>
+<main>
+  <section id="odtwarzacz" aria-label="Odtwarzacz">
+    <div id="ekran"><canvas id="obraz" width="480" height="270" role="img" aria-label="Obraz transmisji"></canvas><button type="button" id="start" aria-label="Odtwórz">▶</button></div>
+    <input type="range" id="czas" min="0" max="1000" step="250" value="0" aria-label="Miejsce w nagraniu">
+    <div id="pulpit">
+      <button type="button" id="graj">Odtwórz</button><span id="zegar"></span><span class="luz"></span>
+      <label>Głośność <input type="range" id="glosnosc" min="0" max="1" step="0.05"></label>
+      <label id="lektorL"><input type="checkbox" id="lektor"> Lektor</label>
+      <button type="button" id="calosc">Pełny ekran</button>
+    </div>
+    <h2 id="tytul"></h2><p id="opis"></p>
+    <nav id="rozdzialy" aria-label="Rozdziały"></nav>
+    <details id="zapis"><summary>Zapis wypowiedzi</summary><div id="stenogram"></div></details>
+  </section>
+  <section id="lista" aria-label="Nagrania"></section>
+</main>
+<noscript><p class="blad">Nagrania rysuje przeglądarka, dlatego potrzebny jest włączony JavaScript.</p></noscript>
+<p class="blad" id="blad" role="alert" hidden></p>
+<script src="start.js"></script>
+<script type="module" src="archiwum.js"></script>
+</body>
+</html>

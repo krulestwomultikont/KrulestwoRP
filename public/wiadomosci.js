@@ -1,6 +1,7 @@
 // Wydania „Wiadomości TVKorona”. Prowadzi Danusia.
 // Nowe wydanie: tytul, powitanie, trzy materiały [belka, obraz, zdania] i zakonczenie. Obraz: tło, a po nim postacie i rekwizyty (nazwy w tv.js).
 import { REKLAMY, WYWIADY, DLUGOSC_REKLAMY } from './ramowka.js';
+import { przebiegiObrad } from './obrady.js';
 export const WYDANIA = [
   { tytul: 'Demony wypędzone ze stolicy', powitanie: 'Dobry wieczór Państwu. Tu Danusia i Wiadomości TVKorona. Zło uderzyło dziś w serce Korony. Korona odpowiedziała siłą, wiarą i prawem.', materialy: [
     ['ANIME-DEMONY WYPĘDZONE DO PUSTKI', 'plac demon kaplan demon2 kkop', ['Anime-demony próbowały otworzyć w stolicy Ranę Pustki. KKOP odcięła plac, a kapłani Lewosławia wypędzili istoty tam, skąd przyszły.', 'Przypominamy: to nie są postacie z bajki. Demony spaczają całe światy, a z tym, kto im służy, nie prowadzi się rozmów.']],
@@ -59,8 +60,10 @@ function audycja(f) { const l = []; let od = 0; f((co, dl, r = {}) => { l.push({
 const spot = (d, i) => d('reklama', DLUGOSC_REKLAMY, { spot: i, dzwiek: REKLAMY[i].dz, belka: REKLAMY[i].nazwa }), blok = (n, l) => audycja(d => { d('blok', 1800); for (const i of l) spot(d, (n * 5 + i) % REKLAMY.length); d('blok', 1500); });
 REKLAMY.forEach((_, i) => { przebiegi['r' + i] = audycja(d => spot(d, i)); przebiegi['a' + i] = blok(i, [0, 1, 2]); przebiegi['b' + i] = blok(i, [3, 4]); });
 WYWIADY.forEach((w, i) => { przebiegi['w' + i] = audycja(d => { d('wywiad', 6000, { wyw: i, plansza: 'Danusia pyta', dzwiek: 'wywiad' }); for (const [kto, tekst] of w.kw) d('wywiad', czasZdania(tekst), { wyw: i, kto, tekst, dzwiek: 'wywiad' }); d('wywiad', 5000, { wyw: i, plansza: 'Dziękujemy za rozmowę', dzwiek: 'wywiad' }); }); });
+// Nagrania obrad Senatu (o0…). Nie wchodzą do ramówki: puszcza je widz albo administrator.
+przebiegiObrad.forEach((p, i) => { przebiegi['o' + i] = p; });
 export const dlugoscWydania = nr => przebiegi[nr].dl, czesci = nr => przebiegi[nr].l;
-export const jestAudycja = nr => (typeof nr === 'number' || /^[rw]\d$/.test(nr)) && Object.hasOwn(przebiegi, nr);
+export const jestAudycja = nr => (typeof nr === 'number' || /^[rwo]\d$/.test(nr)) && Object.hasOwn(przebiegi, nr);
 // Która część leci w danej chwili; null po zakończeniu.
 export function chwila(nr, ms) { const p = przebiegi[nr]; if (!p || ms < 0 || ms >= p.dl) return null; const c = p.l.findLast(c => c.od <= ms); return { ...c, nr, ms: ms - c.od, klucz: nr + ':' + c.od }; }
 // Emisja według zegara, w obiegu sześciu minut: wydanie Wiadomości, trzy reklamy, Senat, wywiad, dwie reklamy, Senat.

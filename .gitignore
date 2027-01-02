@@ -17,3 +17,6 @@ Filmy/
 
 # Program Chatterbox z modelem (kilka GB) i gotowe głosy zostają na komputerze.
 narzedzia/chatterbox/
+
+# Zbudowana strona archiwum TVKorona (powstaje z narzedzia/archiwum.mjs).
+archiwum-tv/strona/

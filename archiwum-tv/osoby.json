@@ -1,0 +1,960 @@
+{
+ "Abrahaham": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#8d5a3a",
+   "w": "#7a3a22",
+   "u": "#5b3f73",
+   "d": "#d9b24c"
+  }
+ },
+ "Adominus Minus": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f3cfae",
+   "w": "#1f1a1a",
+   "u": "#8a3f2a",
+   "d": "#d9b24c"
+  }
+ },
+ "Ahelissa": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#8d5a3a",
+   "w": "#4a3020",
+   "u": "#8a3f2a",
+   "d": "#d9b24c"
+  }
+ },
+ "Aleksander Andrzejowski": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f3cfae",
+   "w": "#d9c07a",
+   "u": "#34486a",
+   "d": "#d9b24c"
+  }
+ },
+ "Anarchistyczny Tata Świnka": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "melonik",
+   "st": "szata",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#4a4a52",
+   "d": "#e8e4ec",
+   "b": "wasy",
+   "ok": "okulary",
+   "p": "laska",
+   "z": "anarchia",
+   "bk": "#1d1720",
+   "nk": "#26222c",
+   "pk": "#4a4a52"
+  }
+ },
+ "Arniel Artrupovic": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f0c8a4",
+   "w": "#4a3020",
+   "u": "#5a9fdc",
+   "d": "#26305a",
+   "o": "#3f7fd6"
+  }
+ },
+ "Artur I Gryfion": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "korona",
+   "st": "plaszcz",
+   "s": "#f0c8a4",
+   "w": "#dcc06a",
+   "u": "#8a1f30",
+   "d": "#f0c64a",
+   "f": "dlugie",
+   "p": "regalia"
+  }
+ },
+ "Baron Archadius Błękitny Smok": {
+  "wyglad": {
+   "g": "smok",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#4aa8e0",
+   "w": "#2468a8",
+   "u": "#26305a",
+   "d": "#3f8fe0"
+  },
+  "tytul": "Minister Spraw Zagranicznych"
+ },
+ "Baron Benedykt Artrupovic": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f0c8a4",
+   "w": "#c4c4cc",
+   "u": "#3f7a45",
+   "d": "#f0c64a",
+   "ok": "monokl"
+  },
+  "tytul": "Minister Finansów"
+ },
+ "Bartłomieja Zawadzka": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#e8b98f",
+   "w": "#4a3020",
+   "u": "#7a2436",
+   "d": "#d9b24c"
+  }
+ },
+ "Bolszewicki Tata Świnka": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "biret",
+   "st": "toga",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#26222c",
+   "d": "#c8302e",
+   "b": "kozia",
+   "ok": "okulary",
+   "o": "#f08a1c",
+   "bk": "#1d1720",
+   "nk": "#26222c",
+   "lc": true
+  }
+ },
+ "Bonifacy Gryfion": {
+  "wyglad": {
+   "g": "pingwin",
+   "s": "#4a5566",
+   "w": "#f3e3a0",
+   "n": "diadem",
+   "st": "zbroja",
+   "u": "#c99a3a",
+   "d": "#8a6420",
+   "o": "#e0a020",
+   "p": "mlot"
+  }
+ },
+ "Brat Janusz": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "maska",
+   "st": "lewoslawna",
+   "s": "#f0c8a4",
+   "w": "#8b8b90",
+   "u": "#26222c",
+   "d": "#2f6e42",
+   "nk": "#26222c"
+  }
+ },
+ "Brat Mateusz": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "maska",
+   "st": "lewoslawna",
+   "s": "#f0c8a4",
+   "w": "#4a3020",
+   "u": "#26222c",
+   "d": "#2f6e42",
+   "nk": "#26222c"
+  }
+ },
+ "Brat Zygfryd": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "mitramaska",
+   "st": "lewoslawna",
+   "s": "#e0b088",
+   "w": "#8a5a30",
+   "u": "#26222c",
+   "d": "#2f6e42",
+   "p": "krzyz",
+   "nk": "#26222c",
+   "pk": "#2f9a52"
+  }
+ },
+ "Brodagast Bury": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "poroze",
+   "st": "szata",
+   "s": "#d8a880",
+   "w": "#c4c4cc",
+   "u": "#6a5a40",
+   "d": "#4a5a34",
+   "f": "dlugie",
+   "b": "dluga",
+   "p": "kostur",
+   "nk": "#6a5438",
+   "pk": "#46c060"
+  }
+ },
+ "Decimus": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#c98f62",
+   "w": "#8b8b90",
+   "u": "#3a3a46",
+   "d": "#d9b24c"
+  }
+ },
+ "Demokratyczny Tata Świnka": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "beret",
+   "st": "garnitur",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#2f4f8f",
+   "d": "#1f3563",
+   "b": "wasy",
+   "ok": "okulary",
+   "p": "laska",
+   "o": "#3f7fd6",
+   "bk": "#1d1720",
+   "nk": "#26222c",
+   "pk": "#3f7fd6"
+  },
+  "tytul": "Wiceprzewodniczący Rządu Koronnego"
+ },
+ "Drothellan": {
+  "wyglad": {
+   "g": "sowa",
+   "n": "brak",
+   "st": "szata",
+   "s": "#8a7a68",
+   "w": "#f0dcb4",
+   "u": "#4a5a6a",
+   "d": "#d9b24c",
+   "sk": "skrzydla"
+  }
+ },
+ "Egzegar": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#8d5a3a",
+   "w": "#8b8b90",
+   "u": "#7a2436",
+   "d": "#d9b24c"
+  }
+ },
+ "Ekologiczny Tata Świnka": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#3f8a45",
+   "d": "#a8d06a",
+   "ok": "okulary",
+   "bk": "#1d1720"
+  }
+ },
+ "Felork Kozibroda": {
+  "wyglad": {
+   "g": "kot",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#b8a080",
+   "w": "#f0e4d0",
+   "u": "#5b3f73",
+   "d": "#d9b24c",
+   "b": "kozia",
+   "bk": "#e8e0d0"
+  }
+ },
+ "Feministyczny Tata Świnka": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#e070ac",
+   "d": "#a83a7a",
+   "p": "berloz",
+   "bk": "#1d1720",
+   "pk": "#f04a9c"
+  }
+ },
+ "Franklin de Żółw": {
+  "wyglad": {
+   "g": "zolw",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#8ab85a",
+   "w": "#5a7a34",
+   "u": "#7a2436",
+   "d": "#d9b24c"
+  }
+ },
+ "Galbrannor": {
+  "wyglad": {
+   "g": "sowa",
+   "n": "brak",
+   "st": "szata",
+   "s": "#5a4438",
+   "w": "#f0dcb4",
+   "u": "#5a1a24",
+   "d": "#c8302e",
+   "p": "miecz",
+   "sk": "skrzydla"
+  }
+ },
+ "Gromosław": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f3cfae",
+   "w": "#d9c07a",
+   "u": "#2f6673",
+   "d": "#d9b24c"
+  }
+ },
+ "Gwiazdka": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#c98f62",
+   "w": "#d9c07a",
+   "u": "#7d5a2a",
+   "d": "#d9b24c"
+  }
+ },
+ "Hektor Radosławski": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#c98f62",
+   "w": "#1f1a1a",
+   "u": "#2f6673",
+   "d": "#d9b24c"
+  }
+ },
+ "Herpon Podły": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#c98f62",
+   "w": "#4a3020",
+   "u": "#7a2436",
+   "d": "#d9b24c"
+  }
+ },
+ "Ivor": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "korona",
+   "st": "szata",
+   "s": "#f0c8a4",
+   "w": "#26222c",
+   "u": "#c99a2e",
+   "d": "#2f4fb0",
+   "b": "dluga"
+  }
+ },
+ "Jeremi Goździcki": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#c98f62",
+   "w": "#1f1a1a",
+   "u": "#8a3f2a",
+   "d": "#d9b24c"
+  }
+ },
+ "Jogobol": {
+  "wyglad": {
+   "g": "orzel",
+   "n": "korona",
+   "st": "zbroja",
+   "s": "#f0be28",
+   "w": "#fff0b8",
+   "u": "#e0aa20",
+   "d": "#26305a",
+   "sk": "skrzydla",
+   "t": true
+  },
+  "tytul": "Minister Zdrowia"
+ },
+ "Kalozoross III Strażnik Lasu": {
+  "wyglad": {
+   "g": "niedzwiedz",
+   "n": "diadem",
+   "st": "szata",
+   "s": "#7a4c2a",
+   "w": "#c89a68",
+   "u": "#3f7a3f",
+   "d": "#c9a24a",
+   "o": "#e8b020"
+  }
+ },
+ "Kardynał Mikar": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "mitramaska",
+   "st": "lewoslawna",
+   "s": "#c98f62",
+   "w": "#26222c",
+   "u": "#26222c",
+   "d": "#6d3488",
+   "p": "krzyz",
+   "nk": "#26222c",
+   "pk": "#2f9a52"
+  }
+ },
+ "Kleofas Kidzicki": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#e8b98f",
+   "w": "#8b8b90",
+   "u": "#2f6673",
+   "d": "#d9b24c"
+  }
+ },
+ "Kunegunda Piastowska": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "suknia",
+   "s": "#f0c8a4",
+   "w": "#c4c4cc",
+   "u": "#5a8a44",
+   "d": "#8a6a3a",
+   "f": "kok",
+   "ok": "okulary",
+   "pl": "#4a3a2a"
+  },
+  "tytul": "Minister Regionów"
+ },
+ "Lavaszu": {
+  "wyglad": {
+   "g": "smok",
+   "n": "diadem",
+   "st": "mundur",
+   "s": "#5aa84a",
+   "w": "#2f6a34",
+   "u": "#4a5a3a",
+   "d": "#f0c64a",
+   "o": "#d02a2a"
+  }
+ },
+ "Lokalno-Samorządowy Wujek Świnka": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#5a7a8a",
+   "d": "#d9b24c",
+   "bk": "#1d1720"
+  }
+ },
+ "Loki 3.2": {
+  "wyglad": {
+   "g": "pies",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#9a9ea8",
+   "w": "#e8e8ec",
+   "u": "#26222c",
+   "d": "#4a78b8",
+   "o": "#3f7fd6"
+  },
+  "tytul": "Minister Edukacji i Nauki"
+ },
+ "Lubomił": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f3cfae",
+   "w": "#8b8b90",
+   "u": "#34486a",
+   "d": "#d9b24c"
+  }
+ },
+ "Ludwik Hardy": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#8d5a3a",
+   "w": "#1f1a1a",
+   "u": "#8a3f2a",
+   "d": "#d9b24c"
+  }
+ },
+ "Margarita": {
+  "wyglad": {
+   "g": "zaba",
+   "n": "diadem",
+   "st": "plaszcz",
+   "s": "#5f9a3a",
+   "w": "#d8cc96",
+   "u": "#2f6a3c",
+   "d": "#f0c64a",
+   "t": true
+  }
+ },
+ "Maria": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f3cfae",
+   "w": "#d9c07a",
+   "u": "#7a2436",
+   "d": "#d9b24c"
+  }
+ },
+ "Mekrotyka": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#c98f62",
+   "w": "#8b8b90",
+   "u": "#2f6673",
+   "d": "#d9b24c"
+  }
+ },
+ "Meliostra": {
+  "wyglad": {
+   "g": "sowa",
+   "n": "brak",
+   "st": "szata",
+   "s": "#c0a080",
+   "w": "#f0dcb4",
+   "u": "#3f6a7a",
+   "d": "#d9b24c",
+   "sk": "skrzydla"
+  }
+ },
+ "Miau Miau": {
+  "wyglad": {
+   "g": "kot",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#d99a55",
+   "w": "#fff1dc",
+   "u": "#34486a",
+   "d": "#d9b24c"
+  }
+ },
+ "Militarno-Radziecki Wujek Świnka": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "brak",
+   "st": "mundur",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#4a6a3a",
+   "d": "#f0c64a",
+   "z": "medale",
+   "o": "#d02a2a",
+   "bk": "#1d1720"
+  }
+ },
+ "Mistrz Yoda": {
+  "wyglad": {
+   "g": "gremlin",
+   "n": "brak",
+   "st": "szata",
+   "s": "#86b04a",
+   "w": "#e6e6dc",
+   "u": "#8a6a44",
+   "d": "#d8c49a",
+   "p": "laska",
+   "pk": "#8a5a30"
+  }
+ },
+ "Moswades": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "mitramaska",
+   "st": "lewoslawna",
+   "s": "#e8b98f",
+   "w": "#4a3020",
+   "u": "#26222c",
+   "d": "#6d3488",
+   "p": "krzyz",
+   "nk": "#26222c",
+   "pk": "#2f9a52"
+  }
+ },
+ "Mściwój": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f0c8a4",
+   "w": "#dcc06a",
+   "u": "#26222c",
+   "d": "#6a1f30"
+  }
+ },
+ "Nacjonalistyczny Tata Świnka": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "brak",
+   "st": "mundur",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#a8283c",
+   "d": "#d9b24c",
+   "b": "wasy",
+   "ok": "ciemne",
+   "p": "flaga",
+   "z": "barwy",
+   "bk": "#1d1720"
+  },
+  "tytul": "Marszałek Izby Multikont Senatu Koronnego"
+ },
+ "Niko Zdzich": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#8d5a3a",
+   "w": "#1f1a1a",
+   "u": "#7d5a2a",
+   "d": "#d9b24c"
+  }
+ },
+ "Obywatelsko-Postępowy Wujek Świnka": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#e08a2c",
+   "d": "#d9b24c",
+   "bk": "#1d1720"
+  }
+ },
+ "Oswald Pędzel": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#e8b98f",
+   "w": "#8b8b90",
+   "u": "#2f6673",
+   "d": "#d9b24c"
+  }
+ },
+ "Othmarion": {
+  "wyglad": {
+   "g": "sowa",
+   "n": "brak",
+   "st": "szata",
+   "s": "#4c4a56",
+   "w": "#8a8894",
+   "u": "#2c2a36",
+   "d": "#6a6878",
+   "sk": "skrzydla"
+  }
+ },
+ "Pani Bolszewicka": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "brak",
+   "st": "suknia",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#26222c",
+   "d": "#f6f2ea",
+   "p": "torebka",
+   "o": "#d02a2a",
+   "bk": "#1d1720",
+   "pk": "#ffffff"
+  }
+ },
+ "Pani co jej Ryszard ukradł Rower": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "sweter",
+   "s": "#f0c8a4",
+   "w": "#c4c4cc",
+   "u": "#c02a34",
+   "d": "#8a1f2a",
+   "f": "kok",
+   "t": true
+  }
+ },
+ "Paprotkatotka": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f3cfae",
+   "w": "#7a3a22",
+   "u": "#7d5a2a",
+   "d": "#d9b24c"
+  }
+ },
+ "Paramilitarno-Zielony Wujek Świnka": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "brak",
+   "st": "mundur",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#55703c",
+   "d": "#d9b24c",
+   "z": "moro",
+   "bk": "#1d1720"
+  }
+ },
+ "Ponadnarodowo-Eurokratyczny Wujek Świnka": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#26459a",
+   "d": "#d9b24c",
+   "z": "gwiazdy",
+   "bk": "#1d1720"
+  }
+ },
+ "Pragmatyczno-pozytywistyczny Stryj Śwink": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#6a5a4a",
+   "d": "#d9b24c",
+   "bk": "#1d1720"
+  }
+ },
+ "Propssuj Sandro": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#c98f62",
+   "w": "#1f1a1a",
+   "u": "#2f5a4c",
+   "d": "#d9b24c"
+  }
+ },
+ "Puchacz Potężny": {
+  "wyglad": {
+   "g": "sowa",
+   "n": "brak",
+   "st": "zbroja",
+   "s": "#f2f0ea",
+   "w": "#ffffff",
+   "u": "#aab2be",
+   "d": "#a8283c",
+   "sk": "skrzydla",
+   "o": "#3f8fe0"
+  },
+  "tytul": "Kanclerz Wojskowy Korony"
+ },
+ "Raolin": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f3cfae",
+   "w": "#d9c07a",
+   "u": "#7d5a2a",
+   "d": "#d9b24c"
+  }
+ },
+ "Renthurak": {
+  "wyglad": {
+   "g": "sowa",
+   "n": "brak",
+   "st": "szata",
+   "s": "#b06030",
+   "w": "#ffd8a0",
+   "u": "#8a2a1c",
+   "d": "#f0a030",
+   "sk": "skrzydla"
+  }
+ },
+ "Republikański Tata Świnka": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#c02a34",
+   "d": "#26305a",
+   "ok": "okulary",
+   "z": "partia",
+   "bk": "#1d1720"
+  }
+ },
+ "Stanisław Świnka": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "brak",
+   "st": "toga",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#26222c",
+   "d": "#6a3fa0",
+   "ok": "okulary",
+   "bk": "#1d1720"
+  }
+ },
+ "Stefan Świnka": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "brak",
+   "st": "mundur",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#3a62b0",
+   "d": "#f0c64a",
+   "ok": "ciemne",
+   "z": "medale",
+   "bk": "#1d1720"
+  }
+ },
+ "Tadeusz Kurwoń Kiblowy": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#c98f62",
+   "w": "#4a3020",
+   "u": "#2f6673",
+   "d": "#d9b24c"
+  }
+ },
+ "Tęczowy Tata Świnka": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#8a56b8",
+   "d": "#f0d048",
+   "z": "tecza",
+   "o": "#a050d8",
+   "bk": "#1d1720"
+  }
+ },
+ "Thor Gruby": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "skrzydlaty",
+   "st": "zbroja",
+   "s": "#f0c8a4",
+   "w": "#6a4024",
+   "u": "#4a4e5a",
+   "d": "#aab4bf",
+   "f": "dlugie",
+   "b": "broda",
+   "p": "mlottopor",
+   "pl": "#a8283c",
+   "t": true
+  }
+ },
+ "Towarzysz Edzio": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#f3cfae",
+   "w": "#7a3a22",
+   "u": "#34486a",
+   "d": "#d9b24c"
+  }
+ },
+ "Tyvurea": {
+  "wyglad": {
+   "g": "sowa",
+   "n": "biret",
+   "st": "toga",
+   "s": "#e0a060",
+   "w": "#ffe4b8",
+   "u": "#c8602c",
+   "d": "#ffd890",
+   "sk": "skrzydla"
+  }
+ },
+ "Wojciech": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "brak",
+   "st": "garnitur",
+   "s": "#e8b98f",
+   "w": "#b0752f",
+   "u": "#3a3a46",
+   "d": "#d9b24c"
+  }
+ },
+ "Zbysław Garncarski": {
+  "wyglad": {
+   "g": "czlowiek",
+   "n": "kapelusz",
+   "st": "sweter",
+   "s": "#e0b088",
+   "w": "#26222c",
+   "u": "#4a7a9a",
+   "d": "#8a5a30",
+   "nk": "#d8b860"
+  },
+  "tytul": "Minister Rolnictwa"
+ },
+ "Żydowski Tata Świnka": {
+  "wyglad": {
+   "g": "swinka",
+   "n": "kapelusz",
+   "st": "garnitur",
+   "s": "#f2a7ad",
+   "w": "#c9707c",
+   "u": "#7b7d86",
+   "d": "#6a1f30",
+   "b": "pejsy",
+   "ok": "okulary",
+   "z": "prazki",
+   "bk": "#5a3420",
+   "nk": "#26222c"
+  }
+ }
+}

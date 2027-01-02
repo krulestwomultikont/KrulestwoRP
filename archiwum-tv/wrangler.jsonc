@@ -1,0 +1,7 @@
+{
+  // Archiwum TVKorona: worker, który podaje same pliki. Nie ma dostępu do symulatora ani jego danych.
+  // W Cloudflare (Workers Builds) katalog główny to "archiwum-tv", a polecenie budowania: node ../narzedzia/archiwum.mjs
+  "name": "archiwum-tvkorona",
+  "compatibility_date": "2026-10-11",
+  "assets": { "directory": "./strona" }
+}
