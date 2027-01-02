@@ -11,3 +11,9 @@ gospoda_dinozaur_pimpus.jpg
 /*.mp3
 # Scenariusz roboczy filmu zostaje na komputerze.
 *.docx
+
+# Gotowe filmy zostają na komputerze.
+Filmy/
+
+# Program Chatterbox z modelem (kilka GB) i gotowe głosy zostają na komputerze.
+narzedzia/chatterbox/

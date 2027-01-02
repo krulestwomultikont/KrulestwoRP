@@ -8,8 +8,7 @@ import { SADY } from '../public/sady.js';
 import { WSIADANIE } from '../public/kefo.js';
 import { PROWOKACJE } from '../public/prowokacje.js';
 import { ZOSIA } from '../public/dzielnica.js';
-import { CZASY } from '../public/film/czasy.js';
-import { CZESCI } from '../public/film/scenariusz.js';
+import { FILMY } from '../public/film/filmy.js';
 
 const TELEWIZORY = Object.keys(POKOJE).filter(n => n === 'telewizja' || POKOJE[n].obiekty.some(o => o?.o === 'telebim')); // Tu widać transmisję TVKorona z Senatu.
 const NA_POKOJ = 80, MAKS_POSTACI = 400, MAKS_GRACZY = 80, MAKS_GOSCI = 30;
@@ -250,11 +249,11 @@ export class Swiat extends DurableObject {
   }
 
   // Wspólny seans w kinie: zaczyna go każdy, kto jest na sali, a przerywa osoba, która go włączyła, albo administrator.
-  seans() { const k = this.stan.kino; return k && Date.now() - k.od < CZASY[k.czesc].dl * 1000 ? k : null; }
+  seans() { const k = this.stan.kino; return k && Date.now() - k.od < FILMY[k.czesc]?.dl * 1000 ? k : null; }
   kino(w, s, p, d) {
     if (this.gdzie(s) !== 'kinosala') return; const k = this.seans(), kto = p?.id || 'administrator';
     if (d.czesc === null) { if (!k) return; if (!s.admin && k.kto !== kto) return this.blad(w, 'Seans może przerwać osoba, która go włączyła, albo administrator.'); this.stan.kino = null; }
-    else { if (d.czesc !== 0 && d.czesc !== 1) return; if (k) return this.blad(w, 'Seans już trwa.'); this.stan.kino = { czesc: d.czesc, od: Date.now() + 1500, kto }; this.wiadomosc('kinosala', { r: 'narrator', tekst: `Światła gasną. Na ekranie „Puchacz Potężny”, część ${d.czesc ? 'druga' : 'pierwsza'}: ${CZESCI[d.czesc].tytul}.` }); }
+    else { if (!Number.isInteger(d.czesc) || !FILMY[d.czesc]) return; if (k) return this.blad(w, 'Seans już trwa.'); this.stan.kino = { czesc: d.czesc, od: Date.now() + 1500, kto }; this.wiadomosc('kinosala', { r: 'narrator', tekst: `Światła gasną. Na ekranie „Puchacz Potężny”, część ${['pierwsza', 'druga', 'trzecia'][d.czesc]}: ${FILMY[d.czesc].tytul}.` }); }
     this.zapiszStan(); this.doPokoju('kinosala', { t: 'kino', kino: this.stan.kino, czas: Date.now() });
   }
 

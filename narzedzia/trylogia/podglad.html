@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Podgląd filmu</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;background:#12141a;color:#e6e6ea;font:15px/1.45 "Segoe UI",sans-serif;display:grid;grid-template-columns:250px minmax(0,1fr)}
+aside{overflow:auto;background:#191c24;border-right:1px solid #2a2e3a;padding:14px 10px}h1{font-size:16px;margin:0 6px 10px}
+#czesci{display:flex;gap:6px;margin:0 6px 12px}#czesci a{flex:1;text-align:center;text-decoration:none;color:inherit;background:#252a36;border:1px solid #363c4b;border-radius:6px;padding:6px}#czesci a:hover{background:#303645}#czesci a[aria-current]{background:#3a3320;border-color:#e0b64c;color:#ffdf94}#czesci a:focus-visible{outline:2px solid #ffd76a;outline-offset:1px}
+#sceny{list-style:none;margin:0;padding:0}#sceny button{width:100%;display:flex;gap:8px;text-align:left;background:none;border:0;border-radius:6px;padding:7px 8px}#sceny button:hover{background:#252a36}#sceny button.ta{background:#3a3320;color:#ffdf94}
+#sceny b{min-width:20px;font-weight:600;opacity:.75}#sceny span{flex:1}#sceny i{font-style:normal;opacity:.6;font-variant-numeric:tabular-nums}
+main{display:flex;flex-direction:column;min-height:0;padding:14px;gap:10px}#ramka{flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+#ekran{position:relative;container-type:inline-size;background:#000;width:min(100cqw,177.778cqh);aspect-ratio:16/9;overflow:hidden;cursor:pointer}canvas{position:absolute;left:0;top:3.704%;width:100%;height:74.444%}
+#napis{position:absolute;left:7.8%;right:7.8%;top:80.9%;text-align:center;font:2.11cqw/1.136 Georgia,serif;color:#f4f4f4;text-wrap:balance}#tytuly div{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-family:"Palatino Linotype",Georgia,serif;font-weight:700;color:#ffe7a8;letter-spacing:.2cqw;text-shadow:0 0 .4cqw #181008,0 .15cqw .3cqw #000}
+button,select{font:inherit;color:inherit;background:#252a36;border:1px solid #363c4b;border-radius:6px;padding:6px 12px;cursor:pointer}button:hover{background:#303645}button:focus-visible,input:focus-visible{outline:2px solid #ffd76a;outline-offset:1px}
+#os{position:relative}#os input{width:100%;margin:0;accent-color:#e0b64c}#kreski{position:relative;height:5px;margin:0 8px}#kreski i{position:absolute;width:1px;height:5px;background:#6a7080}
+.rzad{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#miejsce{margin-right:auto;font-variant-numeric:tabular-nums}#graj{min-width:92px;background:#e0b64c;color:#1a1408;border-color:#e0b64c;font-weight:600}
+#uwaga{padding:8px 12px;border-radius:6px;background:#3a3320;color:#ffe7a8}#uwaga:empty,#nowa[hidden]{display:none}#nowa{background:#2e5a3a;border-color:#3f7a50}label{display:flex;gap:6px;align-items:center}
+@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 30vh}aside{order:2;border:0}}
+</style></head><body>
+<aside><h1>Podgląd filmu</h1><nav id="czesci" aria-label="Część trylogii"></nav><ul id="sceny"></ul></aside>
+<main><div id="uwaga" role="status"></div><div id="ramka"><div id="ekran"><canvas id="c" width="1920" height="804"></canvas><div id="tytuly"></div><div id="napis"></div></div></div>
+<div id="os"><input id="pasek" type="range" min="0" step="0.041666" value="0" aria-label="Miejsce w filmie"><div id="kreski"></div></div>
+<div class="rzad"><button id="graj">Odtwórz</button><button id="wstecz">Poprzednie ujęcie</button><button id="dalej">Następne ujęcie</button><label><input type="checkbox" id="petla">Powtarzaj scenę</label><span id="miejsce"></span><button id="kopiuj">Kopiuj miejsce</button><button id="nowa" hidden>Jest nowa wersja, odśwież</button></div></main>
+<audio id="a" preload="auto"></audio>
+<script type="module">
+const $ = id => document.getElementById(id), cz = new URLSearchParams(location.search).get('cz') || '1', json = async (a) => { const r = await fetch(a); if (!r.ok) throw Error(a); return r.json(); }, uwaga = t => { $('uwaga').textContent = t; }, czas = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const { w: wersja, czesci } = await json('/wersja'); $('czesci').append(...czesci.map(n => { const l = document.createElement('a'); l.href = '?cz=' + n; l.textContent = 'Część ' + 'I'.repeat(n); if (String(n) === cz) l.setAttribute('aria-current', 'page'); return l; })); setInterval(async () => { try { $('nowa').hidden = (await json('/wersja')).w === wersja; } catch { } }, 2000); $('nowa').onclick = () => location.reload();
+try {
+  const [{ W, H, klatka }, { film }, czesc, tx, glosy] = await Promise.all([import('/public/film/plotno.js'), import('/narzedzia/trylogia/film.js'), import(`/narzedzia/trylogia/czesc${cz}.js`), json('/teksty?cz=' + cz), json('/glosy?cz=' + cz)]);
+  const nrS = i => tx.sceny[i].nr || i + 1, F = film(czesc, tx.sceny, glosy), { pl, FPS } = F, znak = new Image(); znak.src = '/narzedzia/trylogia/znak.png'; await znak.decode().catch(() => { });
+  const plan = await json('/plan?cz=' + cz).catch(() => null), a = $('a'); if (plan) a.src = '/dzwiek?cz=' + cz;
+  const uw = []; if (tx.stare) uw.push('Nie udało się odczytać scenariusza, więc widać poprzednie dialogi.'); if (!plan) uw.push('Dźwięku jeszcze nie ma.'); else if (plan.sceny.length !== F.sceny.length || plan.sceny.some((s, i) => Math.abs(s.dl - F.sceny[i].dl) > .05)) uw.push('Dźwięk pochodzi z poprzedniej wersji, więc w zmienionych scenach może się rozjeżdżać.'); else if (JSON.stringify(plan.mowa || []) !== JSON.stringify(F.mowa)) uw.push('Głosy się zmieniły, a dźwięk jest jeszcze poprzedni.'); const bez = pl.filter(p => p.w && !p.w.g && !p.w.niemy).length; if (glosy.length && bez) uw.push(`Kwestie bez głosu: ${bez}. Można je dorobić w Studiu głosów.`); uwaga(uw.join(' '));
+  const g = $('c').getContext('2d'), m = document.createElement('canvas'); m.width = W; m.height = H; const mg = m.getContext('2d'), obraz = new ImageData(new Uint8ClampedArray(klatka.buffer), W, H); g.imageSmoothingEnabled = false;
+  let t = Math.min(+(sessionStorage['m' + cz] || 0), F.dl - .1), gra = false, pop = 0, ost = -1;
+  const ktore = t => { let n = pl.length - 1; while (n && pl[n].od > t + 1e-6) n--; return n; };
+  const kadr = (nr, u) => { F.rysuj(nr, u); mg.putImageData(obraz, 0, 0); const [z, dx, dy] = F.kamera(nr, u), w = W / z, h = H / z, o = (x, max) => Math.max(0, Math.min(max, x)); g.drawImage(m, o((W - w) / 2 + dx, W - w), o((H - h) / 2 + dy, H - h), w, h, 0, 0, 1920, 804); };
+  function rysuj() {
+    const nr = ktore(t), p = pl[nr], u = Math.floor((t - p.od) * FPS + 1e-3) / FPS, kl = Math.round((p.od + u) * FPS); if (kl === ost) return; ost = kl; const f = F.przenik(nr, u); g.globalAlpha = 1; if (f < 1) { kadr(nr - 1, pl[nr - 1].dl + u); g.globalAlpha = f; } kadr(nr, u); g.globalAlpha = 1;
+    const L = F.logo; if (L && t >= L.od && t < L.do) { const al = Math.min(1, (t - L.od) / L.wej, (L.do - .1 - t) / (L.wyj - .1)); if (al > 0) { const sz = 480 * znak.width / znak.height; g.globalAlpha = al; g.imageSmoothingEnabled = true; g.drawImage(znak, (1920 - sz) / 2, 110, sz, 480); g.imageSmoothingEnabled = false; g.globalAlpha = 1; } }
+    const n = F.napisy.find(n => !n.tytul && t >= n.od && t < n.do), el = $('napis'); el.replaceChildren(); if (n) { const b = document.createElement('b'), s = document.createElement(n.narr ? 'i' : 'span'); b.textContent = n.kto + ':'; b.style.color = '#' + n.kol; s.textContent = ' ' + n.t; el.append(b, s); }
+    $('tytuly').replaceChildren(...F.napisy.filter(n => n.tytul && t >= n.od && t < n.do).map(n => { const d = document.createElement('div'); if (n.kres) { const [a, b, c, e, g, k] = n.kres, y1 = 40 + 804 * b, y2 = 40 + 804 * e, dx = (c - a) * 1920, l = Math.hypot(dx, y2 - y1), w = Math.min(1, (t - n.od) / .1); d.style.cssText = `left:${a * 100}%;top:${y1 / 10.8}%;width:${l / 19.2 * w}cqw;height:${g / 9.6}cqw;background:#${k};transform-origin:0 50%;transform:translate(0,-50%) rotate(${Math.atan2(y2 - y1, dx)}rad);clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%);opacity:${Math.min(1, (n.do - t) / .5)}`; return d; } d.textContent = n.tytul; d.style.cssText = `left:${n.x * 100}%;top:${(40 + 804 * n.y) / 10.8}%;font-size:${n.r / 1.3 / 19.2}cqw;opacity:${Math.min(1, (t - n.od) / .5, (n.do - t) / .5)};${n.kursywa ? 'font-family:Georgia;font-style:italic;color:#c8d8e8' : ''}`; return d; }));
+    $('pasek').value = t; const s = F.sceny[p.i]; $('miejsce').textContent = `Scena ${nrS(p.i)}, ${czas(t - s.od)} · cały film ${czas(t)} z ${czas(F.dl)}`; document.querySelectorAll('#sceny button').forEach((b, i) => b.classList.toggle('ta', i === p.i)); sessionStorage['m' + cz] = t;
+  }
+  // Dźwięk idzie scenami: każda zaczyna się w swoim miejscu nagrania, nawet jeśli wcześniejsza scena zmieniła długość.
+  const wDzwieku = () => { const i = pl[ktore(t)].i, s = plan?.sceny[i], u = t - F.sceny[i].od; return s && u < s.dl ? s.od + u : -1; };
+  const skocz = x => { t = Math.max(0, Math.min(F.dl - .05, x)); ost = -1; const d = plan ? wDzwieku() : -1; if (d >= 0) a.currentTime = d; rysuj(); };
+  const graj = (co = !gra) => { gra = co; $('graj').textContent = gra ? 'Pauza' : 'Odtwórz'; if (gra) { if (t > F.dl - .2) t = 0; skocz(t); pop = performance.now(); if (plan) a.play().catch(() => { }); requestAnimationFrame(krok); } else a.pause(); };
+  function krok(te) {
+    if (!gra) return; const i0 = pl[ktore(t)].i, dt = Math.max(0, Math.min(2, (te - pop) / 1000)); pop = te; t += dt;
+    if (t >= F.dl - .05) { t = F.dl - .05; ost = -1; rysuj(); return graj(false); }
+    const i1 = pl[ktore(t)].i; if (i1 !== i0 && $('petla').checked) return skocz(F.sceny[i0].od + .001), requestAnimationFrame(krok);
+    // Obraz pilnuje się dźwięku: gdy komputer nie nadąża, pomija klatki, a dźwięk gra dalej.
+    if (plan) { const d = wDzwieku(); if (d < 0) a.pause(); else if (a.paused) { a.currentTime = d; a.play().catch(() => { }); } else if (!a.seeking && a.readyState > 2) { const r = a.currentTime - d; if (i1 !== i0 && Math.abs(r) > .1 || Math.abs(r) > 2) a.currentTime = d; else if (Math.abs(r) > .05) t = Math.max(F.sceny[i1].od, t + r); } }
+    rysuj(); requestAnimationFrame(krok);
+  }
+  $('pasek').max = F.dl; $('pasek').oninput = e => skocz(+e.target.value); $('graj').onclick = () => graj(); $('ekran').onclick = () => graj();
+  const ujecie = k => { const w = pl.filter(p => !p.czarne && p.g === p.nr).map(p => p.od), x = k > 0 ? w.find(o => o > t + .02) : w.filter(o => o < t - .6).at(-1); skocz((x ?? (k > 0 ? F.dl : 0)) + .001); }; $('wstecz').onclick = () => ujecie(-1); $('dalej').onclick = () => ujecie(1);
+  $('kopiuj').onclick = async () => { const p = pl[ktore(t)], tekst = `część ${cz}, scena ${nrS(p.i)}, ${czas(t - F.sceny[p.i].od)}`; try { await navigator.clipboard.writeText(tekst); $('kopiuj').textContent = 'Skopiowane'; } catch { uwaga('Miejsce: ' + tekst); } setTimeout(() => { $('kopiuj').textContent = 'Kopiuj miejsce'; }, 1500); };
+  F.sceny.forEach((s, i) => { const l = document.createElement('li'), b = document.createElement('button'), [n, ty, dl] = ['b', 'span', 'i'].map(x => document.createElement(x)); n.textContent = nrS(i); ty.textContent = tx.sceny[i].tytul; dl.textContent = czas(s.dl); b.append(n, ty, dl); b.onclick = () => skocz(s.od + .001); l.append(b); $('sceny').append(l); const k = document.createElement('i'); k.style.left = s.od / F.dl * 100 + '%'; $('kreski').append(k); });
+  addEventListener('keydown', e => { if (e.ctrlKey || e.altKey || e.metaKey) return; if (e.code === 'Space') { e.preventDefault(); graj(); } else if (e.code === 'ArrowLeft') { e.preventDefault(); skocz(t - 3); } else if (e.code === 'ArrowRight') { e.preventDefault(); skocz(t + 3); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && gra) graj(false); });
+  skocz(t); window.podglad = { F, skocz, graj, czas: () => t, a };
+} catch (e) { uwaga(`Nie mogę pokazać filmu: ${e.message}. Jeśli w scenariuszu doszła albo zniknęła kwestia, sceny trzeba najpierw dopasować.`); console.error(e); }
+</script></body></html>
