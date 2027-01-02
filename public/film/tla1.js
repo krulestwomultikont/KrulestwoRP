@@ -36,7 +36,7 @@ export function brzeg() { niebo([[0, 0x3a3a6a], [.5, 0xd88a88], [1, 0xffe0b0]], 
 export function czarneMiasto() { T.sowieMiasto(0, 0, 60); }
 
 // Forum w dowolnym zbliżeniu, rysowane od nowa, więc zostaje ostre. Środek najazdu: (cx, cy).
-let zegar = 0; export const ustawZegar = t => { zegar = t; };
+let zegar = 0; export const ustawZegar = t => { zegar = t; }, godzina = () => zegar;
 export function forumPlan(z, cx, cy, kleczy, postac) { const oy = lin(134, cy, Math.min(1, (z - 1) / 1.1)), y = v => 134 + (v - oy) * z; niebo([[0, 0x1a1838], [.55, 0x6a3448], [1, 0xe08048]], Math.round(y(0)), Math.round(y(268))); push(); przes(320, 134); skala(z); przes(-cx, -oy); forum(1, zegar); postac(); tlum(kleczy, 4, 196); pop(); }
 // Nakłada drugi obraz na to, co już narysowano. a: jego widoczność.
 export function nalozTlo(f, a) { const p = klatka.slice(); f(); for (let i = 0; i < p.length; i++) { const x = p[i], y = klatka[i]; klatka[i] = (0xff000000 | ((x >> 16 & 255) * (1 - a) + (y >> 16 & 255) * a) << 16 | ((x >> 8 & 255) * (1 - a) + (y >> 8 & 255) * a) << 8 | (x & 255) * (1 - a) + (y & 255) * a) >>> 0; } }

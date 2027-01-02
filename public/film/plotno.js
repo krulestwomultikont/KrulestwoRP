@@ -20,6 +20,8 @@ export function push() { stos.push(m, al); } export function pop() { al = stos.p
 export function przes(x, y) { m = [m[0], m[1], m[2], m[3], m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; }
 export function skala(a, b = a) { m = [m[0] * a, m[1] * a, m[2] * b, m[3] * b, m[4], m[5]]; }
 export function obrot(st) { const a = st * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); m = [m[0] * c + m[2] * s, m[1] * c + m[3] * s, m[2] * c - m[0] * s, m[3] * c - m[1] * s, m[4], m[5]]; }
+// Rysowanie wprost we współrzędnych ekranu, niezależnie od bieżącego przekształcenia.
+export function ekranowo(f) { const k = m; m = [1, 0, 0, 1, 0, 0]; f(); m = k; }
 export const alfa = a => { al = ogr(a); };
 export const punkt = (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 export const wzgl = () => Math.hypot(m[0], m[1]);

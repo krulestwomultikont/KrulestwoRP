@@ -20,10 +20,10 @@ export function krok(f, bieg = 0, baza = S) { const a = f * 6.2832, d = bieg ? 2
 function ik(ax, ay, bx, by, l1, l2, z) { let dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || .01; const mx = l1 + l2 - .1; if (d > mx) { dx *= mx / d; dy *= mx / d; d = mx; } const a = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))) * z, b = Math.atan2(dy, dx) + a; return [ax + Math.cos(b) * l1, ay + Math.sin(b) * l1, ax + dx, ay + dy]; }
 
 // --- Skrzydło: r rozłożenie 0-1, m uderzenie od -1 do 1 --------------------------------------
-export function skrzydlo(x, y, r, m, k, kc, st = 1) {
+export function skrzydlo(x, y, r, m, k, kc, st = 1, brzeg = 0xffffff) {
   if (r < .05) return; push(); przes(x, y); obrot((-24 - m * 34) * st); skala(-r * st, r); const n = 9;
   for (let i = n; i >= 0; i--) { const f = i / n, a = (8 + f * 62) * Math.PI / 180, dl = 46 + Math.sin(f * 2.6) * 34 + (i % 2) * 2, sx = 22 + (1 - f) * 44, sy = -14 + f * 10, ex = sx + Math.cos(a) * dl * (1.25 - f * .9), ey = sy + Math.sin(a) * dl * 1.05 - 6; czlon(sx, sy, ex, ey, 8.4, 4.6, i % 2 ? k : kc); linia(sx, sy, ex, ey, .9, cien(k, .7)); }
-  for (let i = 6; i >= 0; i--) { const f = i / 6; czlon(10 + f * 52, -10 + Math.sin(f * 3) * -5, 14 + f * 50, 12 + (1 - f) * 10, 6.5, 4.6, i % 2 ? kc : k); } czlon(0, 0, 34, -17, 6, 6.5, k); czlon(34, -17, 70, -10, 6.5, 3.6, k); linia(2, -5, 36, -22, 1.6, 0xffffff); pop();
+  for (let i = 6; i >= 0; i--) { const f = i / 6; czlon(10 + f * 52, -10 + Math.sin(f * 3) * -5, 14 + f * 50, 12 + (1 - f) * 10, 6.5, 4.6, i % 2 ? kc : k); } czlon(0, 0, 34, -17, 6, 6.5, k); czlon(34, -17, 70, -10, 6.5, 3.6, k); linia(2, -5, 36, -22, 1.6, brzeg); pop();
 }
 
 // --- Broń, uchwyt w (0,0), ostrze w prawo -------------------------------------------------------
@@ -69,12 +69,12 @@ export function figura(kto, x, y, s, p, o = {}) {
   const noga = (f, ciemna) => { const c = ciemna ? cien(k.noga, .68) : k.noga, [a, b, X, Y] = ik(hx + (ciemna ? -3 : 3), hy, f[0], -f[1] - 3, 24, 24, -1); czlon(hx + (ciemna ? -3 : 3), hy, a, b, tw * .5, 4.8, c); czlon(a, b, X, Y, 4.8, 3.6, c); if (kto === 'P' || K.ptak) { for (const z of [-3, 1, 5]) linia(X, Y + 1, X + 3 + z, Y + 3.4, 2, 0xe8a23a); czlon(a, b, X, Y - 4, 4.4, 3.8, cien(K.blacha || 0xaab4c2, ciemna ? .65 : 1)); } else { wiel([X - 4, Y - 3, X + 4, Y - 3, X + 9, Y + 3, X - 4, Y + 3], cien(k.noga, ciemna ? .45 : .62)); } };
   const reka = (r, ciemna, b, a0) => { const c = ciemna ? cien(k.reka, .68) : k.reka, bx = sx + (ciemna ? 2 : -2), by = sy + 5, dx = r[0], dy = r[1], [a, d, X, Y] = ik(bx, by, bx + dx, by + dy, 17, 17, 1); if (b && !ciemna) bronW(b, X, Y, a0); czlon(bx, by, a, d, 5.4, 4.2, c); czlon(a, d, X, Y, 4.4, 3.4, kto === 'P' || K.blacha ? cien(K.blacha || 0xaab4c2, ciemna ? .65 : 1) : c); if (kto === 'P') linia(bx, by, a, d, 1, 0xcfc8b8); if (K.szpon) for (const z of [-4, 0, 4]) linia(X, Y, X + 9, Y + z, 1.8, 0xf0e0ff); else elip(X, Y, 3.6, 3.6, ciemna ? cien(k.dlon, .7) : k.dlon); if (b && ciemna) bronW(b, X, Y, a0); if (K.bark && !ciemna) { elip(bx, by - 1, 8.4, 7, K.bark); elip(bx - 1, by - 2.6, 5.4, 3.4, cien(K.bark, 1.25)); } };
   const bronW = (b, X, Y, a) => { push(); przes(X, Y); obrot(a); BRON[b](o); pop(); };
-  if (K.skrz) skrzydlo(sx - 4, sy + 6, p.sk, o.mach || 0, 0xd8d4c8, 0xb8b2a4, 1);
+  K.tyl?.(o, sx, sy); if (K.skrz) skrzydlo(sx - 4, sy + 6, p.sk, o.mach || 0, 0xd8d4c8, 0xb8b2a4, 1);
   if (K.ogon) { let a = hx - 6, b = hy; for (let i = 0; i < 6; i++) { const c = a - 5, d = b + 5 - i * 2.4 + Math.sin((o.t || 0) * 3 + i) * 1.5; linia(a, b, c, d, 4, K.ogon); a = c; b = d; } }
-  reka(p.rB, true, br2, p.br2 ?? p.br - 28); if (K.suknia) { const [a, b, c] = K.suknia, d = Math.max(p.fA[0], p.fB[0]) + 9, e = Math.min(p.fA[0], p.fB[0]) - 10; noga(p.fB, true); noga(p.fA); wiel([hx - tw * .8, hy - 6, hx + tw * .8, hy - 6, d, -2, e, -2], a); wiel([hx - tw * .7, hy - 6, hx, hy - 6, e + 9, -2, e, -2], b); linia(e, -3, d, -3, 2.4, c); linia(hx + 1, hy, (d + e) / 2 + 2, -3, 2, c); } else { noga(p.fB, true); noga(p.fA); }
+  reka(p.rB, true, br2, p.br2 ?? p.br - 28); if (K.dol) K.dol(o, hx, hy, tw); else if (K.suknia) { const [a, b, c] = K.suknia, d = Math.max(p.fA[0], p.fB[0]) + 9, e = Math.min(p.fA[0], p.fB[0]) - 10; noga(p.fB, true); noga(p.fA); wiel([hx - tw * .8, hy - 6, hx + tw * .8, hy - 6, d, -2, e, -2], a); wiel([hx - tw * .7, hy - 6, hx, hy - 6, e + 9, -2, e, -2], b); linia(e, -3, d, -3, 2.4, c); linia(hx + 1, hy, (d + e) / 2 + 2, -3, 2, c); } else { noga(p.fB, true); noga(p.fA); }
   push(); przes(hx, hy); obrot(p.t); K.stroj(o); przes(0, -dl); obrot(p.g - p.t * .55); K.glowa(o); pop();
   if (K.skrz) skrzydlo(sx - 6, sy + 4, p.sk, o.mach || 0, 0xf6f3ec, 0xdcd7ca, 1);
-  reka(p.rA, false, br, p.br); const kon = o.koniec ? punkt(...o.koniec) : null; pop(); nalozona({ z: o.zSw || 1, ...o.sw }); return kon;
+  reka(p.rA, false, br, p.br); const kon = o.koniec ? punkt(...o.koniec) : null; pop(); nalozona({ z: o.zSw || 1, ...o.sw }); K.po?.(o.sw?.moc ?? 1); return kon;
 }
 
 // --- Portrety: głowa ma około 100 jednostek, środek twarzy w (0, 0). u: otwarcie ust 0-1, m: mrugnięcie 0-1 --------------------
@@ -118,7 +118,7 @@ export const PORTRETY = {
   M2: p => PORTRETY.M(p), Z: p => PORTRETY.H(p)
 };
 const kropka2 = (x, y) => { elip(x, y, 2.6, 2.2, 0xffe8b0); };
-export function portret(kto, x, y, s, p, o = {}) { naWarstwe(); push(); przes(x, y); skala(s / 100 * (o.kier || 1), s / 100); if (o.pochyl) obrot(o.pochyl); PORTRETY[kto]({ u: 0, m: 0, ...p }); pop(); nalozona({ z: o.zSw || 1, sila: .75, ...o.sw }); }
+export function portret(kto, x, y, s, p, o = {}) { naWarstwe(); push(); przes(x, y); skala(s / 100 * (o.kier || 1), s / 100); if (o.pochyl) obrot(o.pochyl); PORTRETY[kto]({ u: 0, m: 0, cien: o.sw?.sylw != null, ...p }); pop(); nalozona({ z: o.zSw || 1, sila: .75, ...o.sw }); PORTRETY[kto].po?.(o.sw?.sylw == null ? 1 : 0); }
 
 // Sowa na tronie (Strix) i bóstwo: osobne, duże rysunki.
 export function strix(x, y, s, p) { naWarstwe(); push(); przes(x, y); skala(s / 100); wiel([-120, 150, -100, 56, -44, 30, 44, 30, 100, 56, 120, 150], 0x16131e); for (let i = 0; i < 15; i++) wiel([-84 + i * 12 - 9, 40 + Math.abs(i - 7) * 3, -84 + i * 12 + 9, 40 + Math.abs(i - 7) * 3, -84 + i * 12, 84 + (i % 3) * 9], i % 2 ? 0x2a2434 : 0x1e1a28); wiel([-50, -30, -78, -120, -8, -64], 0x241f2e); wiel([8, -64, 78, -120, 50, -30], 0x241f2e); elip(0, -10, 58, 56, 0x2e2838); elip(-22, -6, 28, 30, 0x4a4252); elip(22, -6, 28, 30, 0x4a4252); for (let i = 0; i < 20; i++) pros(los(i) * 80 - 40, -62 + los(i, 3) * 26, 4, 3, 0x59505f); for (const x of [-20, 20]) { elip(x, -8, 15, 15, 0x0a0408); elip(x, -8, 12, 12 * (1 - p.m), 0xa01020); elip(x, -8, 8, 8 * (1 - p.m), 0xff3a30); elip(x, -8, 3.4, 6 * (1 - p.m), 0x100004); } wiel([-52, -38, -18, -28, 0, -10, 18, -28, 52, -38, 48, -26, 18, -16, 0, 4, -18, -16, -48, -26], 0x1a1622); const u = p.u * 10; wiel([-6, 14, 6, 14, 3, 32 + u, 0, 36 + u, -3, 32 + u], 0x08060c); wiel([-11, -4, 0, -8, 11, -4, 8, 14, 0, 28, -8, 14], 0x100e14); linia(-3, -2, -2, 16, 2, 0x4a4454); wiel([-40, -58, -46, -92, -24, -74, -12, -104, 0, -76, 12, -104, 24, -74, 46, -92, 40, -58, 0, -66], 0x7a1420); linia(-40, -60, 0, -68, 4, 0xc02a30); linia(0, -68, 40, -60, 4, 0xc02a30); pop(); nalozona(p.sw); }
